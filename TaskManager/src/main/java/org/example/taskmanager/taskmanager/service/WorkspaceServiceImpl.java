@@ -8,6 +8,7 @@ import org.example.taskmanager.taskmanager.controller.dto.response.WorkspaceDto;
 import org.example.taskmanager.taskmanager.domain.aggregate.Project;
 import org.example.taskmanager.taskmanager.domain.aggregate.Workspace;
 import org.example.taskmanager.taskmanager.domain.enums.*;
+import org.example.taskmanager.taskmanager.domain.port.UserAccessPort;
 import org.example.taskmanager.taskmanager.domain.records.CascadeArchiveResult;
 import org.example.taskmanager.taskmanager.domain.records.CascadeUnarchiveResult;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
@@ -37,7 +38,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   private final WorkspaceRepository workspaceRepository;
   private final ProjectRepository projectRepository;
   private final WorkspaceMapper workspaceMapper;
-  private final UserRepository userRepository;
+  private final UserAccessPort userAccessPort;
   private final ProjectMapper projectMapper;
 
 
@@ -48,7 +49,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           WorkspaceRepository workspaceRepository,
           ProjectRepository projectRepository,
           WorkspaceMapper workspaceMapper,
-          UserRepository userRepository,
+          UserAccessPort userAccessPort,
           ProjectMapper projectMapper
   ) {
     this.workspaceAccessChecker = workspaceAccessChecker;
@@ -57,7 +58,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     this.workspaceRepository = workspaceRepository;
     this.projectRepository = projectRepository;
     this.workspaceMapper = workspaceMapper;
-    this.userRepository = userRepository;
+    this.userAccessPort = userAccessPort;
     this.projectMapper = projectMapper;
   }
 
@@ -66,69 +67,66 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   public WorkspaceDto create(
           @NotBlank String name,
           String description,
-          @NotNull UUID ownerId
+          @NotNull UUID creatorId
   ) {
-    log.info("creating workspace, name={}, description={}, ownerId={}", name, description, ownerId);
+    log.info("Creating workspace, name={}, description={}, ownerId={}", name, description, creatorId);
 
     // Правило агрегата: workspace имеет OWNER. Поэтому создаем owner-а
-    if (!userRepository.existsById(ownerId)) {
-      log.error("user not found, userId={}", ownerId);
-      throw new NotFoundException("User with id " + ownerId
+    if (!userAccessPort.exists(creatorId)) {
+      throw new NotFoundException("User with id " + creatorId
               + " not found during workspace create operation");
     }
 
-    Workspace workspace = new Workspace(name, description, ownerId);
+    Workspace workspace = new Workspace(name, description, creatorId);
     workspaceRepository.save(workspace);
 
     // создателя рабочего пространства делаем OWNER-ом
-    workspaceMemberService.create(workspace.getId(), ownerId, WorkspaceRole.OWNER);
+    workspaceMemberService.create(workspace.getId(), creatorId, WorkspaceRole.OWNER);
 
-    log.debug("workspace created and saved in database, workspaceId={}", workspace.getId());
+    log.debug("WorkspaceService created and saved in database, workspaceId={}", workspace.getId());
     return workspaceMapper.toDto(workspace);
   }
 
-  // TODO валидация пользователя
   @Transactional
   @Override
   public WorkspaceDto archive(
           @NotNull UUID workspaceId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace archive starts, workspaceId={}", workspaceId);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    log.info("Workspace archive starts, workspaceId={}", workspaceId);
+    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "archive");
 
     workspace.archive(ArchiveReason.USER_ACTION);
     workspaceRepository.save(workspace);
-    CascadeArchiveResult result = cascadeArchiveService.archiveByWorkspace(workspaceId, memberId);
+    CascadeArchiveResult result = cascadeArchiveService.archiveByWorkspace(workspaceId, workspaceMemberId);
 
-    log.debug("workspace archive completed, workspaceId={}, cascaded projects={}, boards={}, tasks={}",
+    log.debug("Workspace archive completed, workspaceId={}, cascaded projects={}, boards={}, tasks={}",
             workspaceId,
-            result.projectsArchived(),
-            result.boardsArchived(),
-            result.tasksArchived()
+            result.projectsArchivedAmount(),
+            result.boardsArchivedAmount(),
+            result.tasksArchivedAmount()
     );
     return workspaceMapper.toDto(workspace);
   }
 
-  // TODO валидация пользователя
   @Transactional
   @Override
   public WorkspaceDto unarchive(
           @NotNull UUID workspaceId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace unarchive starts, workspaceId={}", workspaceId);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    log.info("Workspace unarchive starts, workspaceId={}", workspaceId);
+    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "unarchive");
 
     workspace.unarchive(UnarchiveReason.USER_ACTION);
     workspaceRepository.save(workspace);
-    CascadeUnarchiveResult result = cascadeArchiveService.unarchiveByWorkspace(workspaceId, memberId);
+    CascadeUnarchiveResult result = cascadeArchiveService.unarchiveByWorkspace(workspaceId, workspaceMemberId);
 
-    log.debug("workspace unarchive completed, workspaceId={}, cascaded projects={}, boards={}, tasks={}",
+    log.debug("Workspace unarchive completed, workspaceId={}, cascaded projects={}, boards={}, tasks={}",
             workspaceId,
             result.projectsUnarchived(),
             result.projectsUnarchived(),
@@ -142,17 +140,16 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   @Override
   public List<ProjectDto> getProjects(
           @NotNull UUID workspaceId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace getProjects operation starts, workspaceId={}", workspaceId);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "getProjects");
     isWorkspaceActive(workspace, "getProjects");
     
     List<Project> projects = projectRepository.findAllByWorkspaceId(workspaceId);
 
-    log.debug("workspace getProjects operation completed, workspaceId={}", workspaceId);
+    log.debug("WorkspaceService getProjects operation completed, workspaceId={}", workspaceId);
     return projects.stream().map(projectMapper::toDto).toList();
   }
 
@@ -161,17 +158,16 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   public WorkspaceDto changeName(
           @NotNull UUID workspaceId,
           @NotBlank String newName,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace changeName operation starts, workspaceId={}, newName={}", workspaceId, newName);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "changeName");
 
     workspace.changeName(newName);
     workspaceRepository.save(workspace);
 
-    log.debug("workspace changeName operation completed, workspaceId={}, newName={}", workspaceId, newName);
+    log.debug("WorkspaceService changeName operation completed, workspaceId={}, newName={}", workspaceId, newName);
     return workspaceMapper.toDto(workspace);
   }
 
@@ -180,18 +176,16 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   public WorkspaceDto changeDescription(
           @NotNull UUID workspaceId,
           String newDescription,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace changeDescription operation starts, workspaceId={}, newDescription={}",
-            workspaceId, newDescription);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "changeDescription");
 
     workspace.changeDescription(newDescription);
     workspaceRepository.save(workspace);
 
-    log.debug("workspace changeDescription operation completed, workspaceId={}, newDescription={}",
+    log.debug("WorkspaceService changeDescription operation completed, workspaceId={}, newDescription={}",
             workspaceId, newDescription);
     return workspaceMapper.toDto(workspace);
   }

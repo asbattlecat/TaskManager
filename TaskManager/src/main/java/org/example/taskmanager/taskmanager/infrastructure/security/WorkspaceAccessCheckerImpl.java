@@ -82,6 +82,7 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     } catch (NotFoundException | IllegalStateException e) {
       log.warn("Access denied: firstMemberId={}, secondMemberId={}, rootEntityType={}, rootEntityId={}, reason={}",
               firstMemberId, secondMemberId, rootEntityType, rootEntityId, e.getMessage(), e);
+      throw new AccessDeniedException("Access denied", e);
     }
   }
 

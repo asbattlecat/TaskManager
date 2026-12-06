@@ -8,9 +8,9 @@ import java.util.UUID;
 public record CascadeArchiveResult(
         UUID rootId,
         RootEntityType rootEntityType,
-        int projectsArchived,
-        int boardsArchived,
-        int tasksArchived,
+        int projectsArchivedAmount,
+        int boardsArchivedAmount,
+        int tasksArchivedAmount,
         List<UUID> projectIds,
         List<UUID> boardIds,
         List<UUID> taskIds

@@ -78,7 +78,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull BoardType boardType,
           @NotNull UUID memberId
   ) {
-    log.info("creating board, projectId={}, name={}, description={}, boardType={}",
+    log.info("Creating board, projectId={}, name={}, description={}, boardType={}",
             projectId, name, description, boardType);
 
     workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
@@ -99,7 +99,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull UUID boardId,
           @NotNull UUID memberId
   ) {
-    log.info("board archive starts, boardId={}", boardId);
+    log.info("Board archive starts, boardId={}", boardId);
     workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "archive");
@@ -110,9 +110,9 @@ public class BoardServiceImpl implements BoardService {
 
     log.debug("BoardService archive completed, boardId={}, cascaded projects={}, boards={}, tasks={}",
             boardId,
-            result.projectsArchived(),
-            result.boardsArchived(),
-            result.tasksArchived()
+            result.projectsArchivedAmount(),
+            result.boardsArchivedAmount(),
+            result.tasksArchivedAmount()
     );
     return boardMapper.toDto(board);
   }
@@ -123,7 +123,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull UUID boardId,
           @NotNull UUID memberId
   ) {
-    log.info("board unarchive starts, boardId={}", boardId);
+    log.info("Board unarchive starts, boardId={}", boardId);
     workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "unarchive");
@@ -135,13 +135,13 @@ public class BoardServiceImpl implements BoardService {
     log.debug("BoardService unarchive completed, boardId={}, cascaded projects={}, boards={}, tasks={}",
             boardId,
             result.projectsUnarchived(),
-            result.projectsUnarchived(),
-            result.projectsUnarchived()
+            result.boardsUnarchived(),
+            result.tasksUnarchived()
     );
     return boardMapper.toDto(board);
   }
 
-  // ================== архивация / разархивация ==================
+  // ================== изменение полей ==================
 
   @Transactional
   @Override

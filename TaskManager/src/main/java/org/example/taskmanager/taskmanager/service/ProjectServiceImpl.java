@@ -3,7 +3,6 @@ package org.example.taskmanager.taskmanager.service;
 import lombok.extern.slf4j.Slf4j;
 import org.example.taskmanager.taskmanager.controller.dto.response.BoardDto;
 import org.example.taskmanager.taskmanager.controller.dto.response.ProjectDto;
-import org.example.taskmanager.taskmanager.domain.aggregate.Workspace;
 import org.example.taskmanager.taskmanager.domain.aggregate.Board;
 import org.example.taskmanager.taskmanager.domain.aggregate.Project;
 import org.example.taskmanager.taskmanager.domain.enums.ArchiveReason;
@@ -64,18 +63,14 @@ public class ProjectServiceImpl implements ProjectService {
           String description,
           UUID memberId
   ) {
-    log.info("creating project, workspaceId={}, name={}, description={}", workspaceId, name, description);
+    log.info("Creating project, workspaceId={}, name={}, description={}", workspaceId, name, description);
+    // проверка существования Workspace производится внутри
     workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
-
-    if (!workspaceAccessPort.exists(workspaceId)) {
-      throw new NotFoundException("Workspace with id " + workspaceId
-              + " not found during Project create operation");
-    }
 
     Project project = new Project(workspaceId, name, description);
     projectRepository.save(project);
 
-    log.debug("project created and saved in database, projectId={}", project.getId());
+    log.debug("Project created and saved in database, projectId={}", project.getId());
     return projectMapper.toDto(project);
   }
 
@@ -87,7 +82,7 @@ public class ProjectServiceImpl implements ProjectService {
           UUID projectId,
           UUID memberId
   ) {
-    log.info("project archive starts, projectId={}", projectId);
+    log.info("Project archive starts, projectId={}", projectId);
     workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
     Project project = getProject(projectId, "archive");
 
@@ -95,11 +90,11 @@ public class ProjectServiceImpl implements ProjectService {
     projectRepository.save(project);
     CascadeArchiveResult result = cascadeArchiveService.archiveByProject(projectId, memberId);
 
-    log.debug("project archive completed, projectId={}, cascaded projects={}, boards={}, tasks={}",
+    log.debug("Project archive completed, projectId={}, cascaded projects={}, boards={}, tasks={}",
             projectId,
-            result.projectsArchived(),
-            result.boardsArchived(),
-            result.tasksArchived()
+            result.projectsArchivedAmount(),
+            result.boardsArchivedAmount(),
+            result.tasksArchivedAmount()
     );
     return projectMapper.toDto(project);
   }
@@ -110,7 +105,7 @@ public class ProjectServiceImpl implements ProjectService {
           UUID projectId,
           UUID memberId
   ) {
-    log.info("project unarchive starts, projectId={}", projectId);
+    log.info("Project unarchive starts, projectId={}", projectId);
     // проверка активности родителя происходит внутри check
     workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
 
@@ -120,7 +115,7 @@ public class ProjectServiceImpl implements ProjectService {
     projectRepository.save(project);
     CascadeUnarchiveResult result = cascadeArchiveService.unarchiveByProject(projectId, memberId);
 
-    log.debug("project unarchive completed, projectId={}, cascaded projects={}, boards={}, tasks={}",
+    log.debug("Project unarchive completed, projectId={}, cascaded projects={}, boards={}, tasks={}",
             projectId,
             result.projectsUnarchived(),
             result.projectsUnarchived(),
@@ -129,7 +124,7 @@ public class ProjectServiceImpl implements ProjectService {
     return projectMapper.toDto(project);
   }
 
-  // ========================== архивация/разархивация =====================
+  // ========================== изменение полей =====================
 
   // TODO добавить пагинацию?
   @Transactional(readOnly = true)

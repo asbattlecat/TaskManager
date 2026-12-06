@@ -49,8 +49,9 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
           @NotNull UUID userId,
           @NotNull WorkspaceRole role
   ) {
-    log.info("creating workspace member, workspaceId={}, userId={}, role={}", workspaceId, userId, role);
-    userAndWorkspaceExists(userId, workspaceId);
+    log.info("Creating workspace member, workspaceId={}, userId={}, role={}", workspaceId, userId, role);
+    checkUserExists(userId);
+    checkWorkspaceExists(workspaceId);
 
     if (workspaceMemberRepository.existsByUserIdAndWorkspaceId(userId, workspaceId)) {
       log.error("workspace member already exists, workspaceId={}, userId={}", workspaceId, userId);
@@ -61,7 +62,7 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
     WorkspaceMember workspaceMember = new WorkspaceMember(workspaceId, userId, role);
     workspaceMemberRepository.save(workspaceMember);
 
-    log.debug("workspace member created and saved in database, workspaceMemberId={}", workspaceMember.getId());
+    log.debug("Workspace member created and saved in database, workspaceMemberId={}", workspaceMember.getId());
     return workspaceMemberMapper.toDto(workspaceMember);
   }
 
@@ -71,15 +72,12 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
           @NotNull UUID memberId,
           @NotNull WorkspaceRole role
   ) {
-    log.info("workspace member setRoleToMember operation starts, workspaceMemberId={}, role={}", memberId, role);
-
     WorkspaceMember workspaceMember = getMember(memberId);
 
     workspaceMember.changeRole(role);
     workspaceMemberRepository.save(workspaceMember);
-    log.debug("role to workspaceMember with id={} was set and saved in database", memberId);
 
-    log.info("workspace member setRoleToMember operation completed, workspaceMemberId={}, role={}", memberId, role);
+    log.info("WorkspaceMemberService setRoleToMember completed, workspaceMemberId={}, role={}", memberId, role);
     return workspaceMemberMapper.toDto(workspaceMember);
   }
 
@@ -88,11 +86,9 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public List<WorkspaceMemberDto> getMembersOfWorkspace(
           @NotNull UUID workspaceId
   ) {
-    log.info("workspace member getMembersOfWorkspace operation starts, workspaceId={}", workspaceId);
-
     List<WorkspaceMember> members = workspaceMemberRepository.findAllByWorkspaceId(workspaceId);
 
-    log.info("workspace member getMembersOfWorkspace operation completed, workspaceId={}", workspaceId);
+    log.info("WorkspaceMemberService getMembersOfWorkspace  completed, workspaceId={}", workspaceId);
     return members.stream().map(workspaceMemberMapper::toDto).toList();
   }
 
@@ -101,18 +97,16 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public WorkspaceMemberDto delete(
           @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace member delete operation starts, workspaceMemberId={}", workspaceMemberId);
     WorkspaceMember member = getMember(workspaceMemberId);
 
     if (member.getRole() == WorkspaceRole.OWNER) {
-      log.error("workspace member not deleted, he is owner. workspaceMemberId={}", workspaceMemberId);
       throw new EntityInUseException("Cannot delete workspace member, he is owner of workspace. WorkspaceMemberId="
               + workspaceMemberId);
     }
 
     workspaceMemberRepository.delete(member);
 
-    log.info("workspace member delete operation completed workspaceMemberId={}", workspaceMemberId);
+    log.info("WorkspaceMemberService delete completed workspaceMemberId={}", workspaceMemberId);
     return workspaceMemberMapper.toDto(member);
   }
 
@@ -121,7 +115,6 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public List<WorkspaceMemberDto> archiveByUser(
           @NotNull UUID userId
   ) {
-    log.info("workspace member archiveByUser operation starts, userId={}", userId);
     checkUserExists(userId);
 
     List<WorkspaceMember> members = workspaceMemberRepository.findAllByUserId(userId);
@@ -130,10 +123,9 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
 
       member.archive();
       workspaceMemberRepository.save(member);
-      log.debug("workspace member with id={} archived and saved in database", member.getId());
     }
 
-    log.debug("workspace member archiveByUser operation completed, userId={}", userId);
+    log.debug("WorkspaceMemberService archiveByUser completed, userId={}", userId);
     return members.stream().map(workspaceMemberMapper::toDto).toList();
   }
 
@@ -142,7 +134,6 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public List<WorkspaceMemberDto> unarchiveByUser(
           @NotNull UUID userId
   ) {
-    log.info("workspace member unarchiveByUser operation starts, userId={}", userId);
     checkUserExists(userId);
 
     List<WorkspaceMember> members = workspaceMemberRepository.findAllByUserId(userId);
@@ -151,10 +142,9 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
 
       member.unarchive();
       workspaceMemberRepository.save(member);
-      log.debug("workspace member with id={} unarchived and saved in database", member.getId());
     }
 
-    log.debug("workspace member unarchiveByUser operation completed, userId={}", userId);
+    log.debug("WorkspaceMemberService unarchiveByUser completed, userId={}", userId);
     return members.stream().map(workspaceMemberMapper::toDto).toList();
   }
 
@@ -163,13 +153,12 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public WorkspaceMemberDto blockByManager(
           @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace member blockByManager operation starts, workspaceMemberId={}", workspaceMemberId);
     WorkspaceMember member = getMember(workspaceMemberId);
 
     member.block();
     workspaceMemberRepository.save(member);
 
-    log.debug("workspace member blockByManager operation completed, workspaceMemberId={}", workspaceMemberId);
+    log.debug("WorkspaceMemberService blockByManager completed, workspaceMemberId={}", workspaceMemberId);
     return workspaceMemberMapper.toDto(member);
   }
 
@@ -178,32 +167,24 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   public WorkspaceMemberDto unblockByManager(
           @NotNull UUID workspaceMemberId
   ) {
-    log.info("workspace member unblockByManager operation starts, workspaceMemberId={}", workspaceMemberId);
     WorkspaceMember member = getMember(workspaceMemberId);
 
     member.unblock();
     workspaceMemberRepository.save(member);
 
-    log.debug("workspace member unblockByManager operation completed, workspaceMemberId={}", workspaceMemberId);
+    log.debug("WorkspaceMemberService unblockByManager completed, workspaceMemberId={}", workspaceMemberId);
     return workspaceMemberMapper.toDto(member);
   }
 
   // ================ helpers =================
 
-  private void userAndWorkspaceExists(UUID userId, UUID workspaceId) {
-    checkUserExists(userId);
-    checkWorkspaceExists(workspaceId);
-  }
-
   private void checkUserExists(UUID userId) {
     if (!userRepository.existsById(userId)) {
-      log.error("user not found, userId={}", userId);
       throw new NotFoundException("User with id " + userId + " not found");
     }
   }
   private void checkWorkspaceExists(UUID workspaceId) {
     if (!workspaceRepository.existsById(workspaceId)) {
-      log.error("workspace not found, workspaceId={}", workspaceId);
       throw new NotFoundException("Workspace with id " + workspaceId + " not found");
     }
   }
@@ -211,10 +192,7 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   private WorkspaceMember getMember(UUID workspaceMemberId) {
     return workspaceMemberRepository
             .findById(workspaceMemberId)
-            .orElseThrow(() -> {
-              log.error("workspace member not found, workspaceMemberId={}", workspaceMemberId);
-              return new NotFoundException("Member with id " + workspaceMemberId
-                      + " not found");
-            });
+            .orElseThrow(() ->
+                    new NotFoundException("Member with id " + workspaceMemberId));
   }
 }

@@ -76,23 +76,16 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID creatorMemberId,
           Instant deadline
   ) {
-    log.info("creating task, boardId={}, name={}, priority={}, creatorMemberId={}",
+    log.info("Creating task, boardId={}, name={}, priority={}, creatorMemberId={}",
             boardId, name, priority, creatorMemberId);
 
     // ==================== проверка входных данных =================
-    if (assigneeMemberId != null) {
-      // проверяем, что у создателя и выполняющего есть доступ к этому workspace (он member)
-      // если создатель и выполняющий один и тот же - то можно оптимизировать за счет сокращения
-      // запросов к бд
-      if (Objects.equals(creatorMemberId, assigneeMemberId)) {
-        workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId);
-      } else {
-        workspaceAccessChecker.checkTwo(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
-      }
-    } else {
-      // тут уже просто чек на то, что creator - member этого workspace
+    if (assigneeMemberId == null || Objects.equals(creatorMemberId, assigneeMemberId)) {
       workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId);
+    } else {
+      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
     }
+
     // значит это kanban доска
     boolean isKanban = boardAccessPort.isBoardKanban(boardId);
     if (isKanban) {
@@ -109,7 +102,7 @@ public class TaskServiceImpl implements TaskService {
             assigneeMemberId, creatorMemberId, deadline);
     taskRepository.save(task);
 
-    log.debug("task created and saved in database, taskId={}", task.getId());
+    log.debug("Task created and saved in database, taskId={}", task.getId());
     return taskMapper.toDto(task);
   }
 
@@ -119,11 +112,11 @@ public class TaskServiceImpl implements TaskService {
   @Override
   public TaskDto archive(
           @NotNull UUID taskId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("task archive operation starts, taskId={}", taskId);
+    log.info("Task archive operation starts, taskId={}", taskId);
     Task task = getTask(taskId, "archive");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     ArchiveState oldValue = task.getArchiveState();
     task.archive(ArchiveReason.USER_ACTION);
@@ -131,7 +124,7 @@ public class TaskServiceImpl implements TaskService {
 
     auditEntityService.create(
             taskId,
-            memberId,
+            workspaceMemberId,
             "archiveState",
             String.valueOf(oldValue),
             String.valueOf(task.getArchiveState())
@@ -146,11 +139,11 @@ public class TaskServiceImpl implements TaskService {
   @Override
   public TaskDto unarchive(
           @NotNull UUID taskId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("board unarchive starts, taskId={}", taskId);
+    log.info("Board unarchive starts, taskId={}", taskId);
     Task task = getTask(taskId, "unarchive");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     ArchiveState oldValue = task.getArchiveState();
     task.unarchive(UnarchiveReason.USER_ACTION);
@@ -158,7 +151,7 @@ public class TaskServiceImpl implements TaskService {
 
     auditEntityService.create(
             taskId,
-            memberId,
+            workspaceMemberId,
             "archiveState",
             String.valueOf(oldValue),
             String.valueOf(task.getArchiveState())
@@ -169,17 +162,17 @@ public class TaskServiceImpl implements TaskService {
     return taskMapper.toDto(task);
   }
 
-  // ============================= архивация/разархивация ==============================
+  // ============================= изменение полей ==============================
 
   @Transactional
   @Override
   public TaskDto changeName(
           @NotNull UUID taskId,
           @NotBlank String newName,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "changeName");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getName(), newName)) {
       String old = task.getName();
@@ -188,14 +181,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "name",
               old,
               newName
       );
     }
 
-    log.debug("TaskService changeName completed, taskId={}, newName={}, memberId={}", taskId, newName, memberId);
+    log.debug("TaskService changeName completed, taskId={}, newName={}, workspaceMemberId={}",
+            taskId, newName, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -204,10 +198,10 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changeDescription(
           @NotNull UUID taskId,
           @NotNull String newDescription,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "changeDescription");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getDescription(), newDescription)) {
       String old = task.getDescription();
@@ -216,15 +210,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "description",
               old,
               newDescription
       );
     }
 
-    log.debug("TaskService changeDescription completed, taskId={}, newDescription={}, memberId={}",
-            taskId, newDescription, memberId);
+    log.debug("TaskService changeDescription completed, taskId={}, newDescription={}, workspaceMemberId={}",
+            taskId, newDescription, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -233,10 +227,10 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changePriority(
           @NotNull UUID taskId,
           @NotNull TaskPriority newPriority,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "changePriority");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getPriority(), newPriority)) {
       TaskPriority old = task.getPriority();
@@ -245,15 +239,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "priority",
               String.valueOf(old),
               String.valueOf(newPriority)
       );
     }
 
-    log.debug("TaskService changePriority completed, taskId={}, newPriority={}, memberId={}",
-            taskId, newPriority, memberId);
+    log.debug("TaskService changePriority completed, taskId={}, newPriority={}, workspaceMemberId={}",
+            taskId, newPriority, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -262,11 +256,11 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changeColumnId(
           @NotNull UUID taskId,
           @NotNull UUID newColumnId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "changeColumn");
     // WorkspaceMember с указанным memberId является участником Workspace по Task
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
     boardAccessPort.requireKanban(task.getBoardId(), "changeColumnId");
 
     if (!Objects.equals(task.getColumnId(), newColumnId)) {
@@ -279,15 +273,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "columnId",
               String.valueOf(old),
               String.valueOf(newColumnId)
       );
     }
 
-    log.debug("TaskService changeColumn completed, taskId={}, newColumnId={}, memberId={}",
-            taskId, newColumnId, memberId);
+    log.debug("TaskService changeColumn completed, taskId={}, newColumnId={}, workspaceMemberId={}",
+            taskId, newColumnId, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -296,10 +290,10 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changeDeadline(
           @NotNull UUID taskId,
           Instant newDeadline,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "changeDeadline");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getDeadline(), newDeadline)) {
       Instant old = task.getDeadline();
@@ -308,15 +302,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "deadline",
               String.valueOf(old),
               String.valueOf(newDeadline)
       );
     }
 
-    log.debug("TaskService changeDeadline completed, taskId={}, newDeadline={}, memberId={}",
-            taskId, newDeadline, memberId);
+    log.debug("TaskService changeDeadline completed, taskId={}, newDeadline={}, workspaceMemberId={}",
+            taskId, newDeadline, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -325,12 +319,12 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changeStatus(
           @NotNull UUID taskId,
           @NotNull TaskStatus newStatus,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("TaskService changeStatus starts, taskId={}, newStatus={}, memberId={}",
-            taskId, newStatus, memberId);
+    log.info("TaskService changeStatus starts, taskId={}, newStatus={}, workspaceMemberId={}",
+            taskId, newStatus, workspaceMemberId);
     Task task = getTask(taskId, "changeStatus");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (task.getStatus() != newStatus) {
       TaskStatus old = task.getStatus();
@@ -339,15 +333,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "status",
               String.valueOf(old),
               String.valueOf(newStatus)
       );
     }
 
-    log.debug("TaskService changeStatus completed, taskId={}, newStatus={}, memberId={}",
-            taskId, newStatus, memberId);
+    log.debug("TaskService changeStatus completed, taskId={}, newStatus={}, workspaceMemberId={}",
+            taskId, newStatus, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -356,15 +350,15 @@ public class TaskServiceImpl implements TaskService {
   public TaskDto changeAssigneeId(
           @NotNull UUID taskId,
           UUID newAssigneeId,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
-    log.info("TaskService setAssignee starts, taskId={}, workspaceMemberId={}, memberId={}",
-            taskId, newAssigneeId, memberId);
+    log.info("TaskService setAssignee starts, taskId={}, workspaceMemberId={}, workspaceMemberId={}",
+            taskId, newAssigneeId, workspaceMemberId);
     Task task = getTask(taskId, "setAssignee");
-    if (Objects.equals(newAssigneeId, memberId) || newAssigneeId == null) {
-      workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    if (Objects.equals(newAssigneeId, workspaceMemberId) || newAssigneeId == null) {
+      workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
     } else {
-      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, task.getBoardId(), newAssigneeId, memberId);
+      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, task.getBoardId(), newAssigneeId, workspaceMemberId);
     }
 
     if (!Objects.equals(task.getAssigneeId(), newAssigneeId)) {
@@ -374,15 +368,15 @@ public class TaskServiceImpl implements TaskService {
 
       auditEntityService.create(
               taskId,
-              memberId,
+              workspaceMemberId,
               "assignee",
               String.valueOf(old),
               String.valueOf(newAssigneeId)
       );
     }
 
-    log.debug("TaskService setAssignee completed, taskId={}, newAssigneeId={}, memberId={}",
-            taskId, newAssigneeId, memberId);
+    log.debug("TaskService setAssignee completed, taskId={}, newAssigneeId={}, workspaceMemberId={}",
+            taskId, newAssigneeId, workspaceMemberId);
     return taskMapper.toDto(task);
   }
 
@@ -418,24 +412,24 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID taskId,
           @NotBlank String name,
           @NotNull TagColor color,
-          @NotNull UUID memberId
+          @NotNull UUID workspaceMemberId
   ) {
     Task task = getTask(taskId, "addTag");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     Tag tag = task.addTag(name, color);
     taskRepository.save(task);
 
     auditEntityService.create(
             taskId,
-            memberId,
+            workspaceMemberId,
             "tags",
             null,
             name
     );
 
-    log.debug("TaskService addTag completed, taskId={}, name={}, color={}, memberId={}",
-            taskId, name, color, memberId);
+    log.debug("TaskService addTag completed, taskId={}, name={}, color={}, workspaceMemberId={}",
+            taskId, name, color, workspaceMemberId);
     return tagMapper.toDto(tag);
   }
 
