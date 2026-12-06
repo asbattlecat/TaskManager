@@ -10,6 +10,7 @@ import org.example.taskmanager.taskmanager.repository.BoardColumnRepository;
 import org.example.taskmanager.taskmanager.repository.BoardRepository;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -98,6 +99,11 @@ public class BoardAccessAdapter implements BoardAccessPort {
   @Override
   public void validateTaskCreation(UUID boardId, UUID columnId) {
 
+  }
+
+  @Override
+  public List<Board> getBoardsByProjectId(UUID projectId) {
+    return boardRepository.findAllByProjectId(projectId);
   }
 
   // ====== helpers =======

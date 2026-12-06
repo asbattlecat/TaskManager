@@ -396,7 +396,7 @@ public class TaskServiceImpl implements TaskService {
     auditEntityService.create(
             taskId,
             workspaceMemberId,
-            "tags",
+            "comments",
             null,
             content
     );

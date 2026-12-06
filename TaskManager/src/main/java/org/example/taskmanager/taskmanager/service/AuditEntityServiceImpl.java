@@ -31,16 +31,25 @@ public class AuditEntityServiceImpl implements AuditEntityService {
   // не сделал @NotBlank String поля потому что старые/новые значения полей могут быть пустыми
   @Transactional
   @Override
-  public void create(@NotNull UUID taskId, UUID userId, @NotBlank String fieldName, @NotNull String oldValue, @NotNull String newValue) {
+  public void create(
+          @NotNull UUID taskId,
+          UUID userId,
+          @NotBlank String fieldName,
+          @NotNull String oldValue,
+          @NotNull String newValue
+  ) {
     AuditEntry auditEntry = new AuditEntry(taskId, userId, fieldName, oldValue, newValue);
     auditEntityRepository.save(auditEntry);
 
     log.debug("audit entity created and saved in database, auditEntityId={}", auditEntry.getId());
   }
 
+  // TODO добавить пагинацию
   @Transactional
   @Override
-  public List<AuditEntityDto> getTaskChangesHistory(@NotNull UUID taskId) {
+  public List<AuditEntityDto> getTaskChangesHistory(
+          @NotNull UUID taskId
+  ) {
     List<AuditEntry> entities = auditEntityRepository.findAllByTaskIdOrderByTimestampAsc(taskId);
 
     log.debug("audit entity getTaskChangesHistory operation completed, taskId={}", taskId);

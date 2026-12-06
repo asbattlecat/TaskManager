@@ -22,6 +22,9 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.UUID;
 
+/**
+ * changerId берется из SecurityContext
+ */
 @Slf4j
 @Service
 @Validated
@@ -53,10 +56,9 @@ public class UserServiceImpl implements UserService {
           @NotBlank String email,
           @NotBlank String password
   ) {
-    log.info("creating user, name={}, email={}", name, email);
+    log.info("Creating user, name={}, email={}", name, email);
 
     if (userRepository.existsByEmail(email)) {
-      log.error("user not created, already exists, email={}", email);
       throw new AlreadyExistsException("User with email " + email + " already exists");
     }
 
@@ -64,7 +66,7 @@ public class UserServiceImpl implements UserService {
     User user = new User(name, email, hashedPassword, true);
     userRepository.save(user);
 
-    log.debug("user created, userId={}", user.getId());
+    log.debug("User created, userId={}", user.getId());
     return userMapper.toDto(user);
   }
 
@@ -74,11 +76,9 @@ public class UserServiceImpl implements UserService {
           @NotNull UUID userId,
           @NotBlank String newName
   ) {
-    log.info("UserService changeName starts, id={}", userId);
-
     User user = getUser(userId);
-    user.changeName(newName);
 
+    user.changeName(newName);
     userRepository.save(user);
 
     log.debug("UserService changeName completed, id={}", userId);
@@ -91,11 +91,9 @@ public class UserServiceImpl implements UserService {
           @NotNull UUID userId,
           @NotBlank String newEmail
   ) {
-    log.info("UserService changeEmail starts, id={}", userId);
-
     User user = getUser(userId);
-    user.changeEmail(newEmail);
 
+    user.changeEmail(newEmail);
     userRepository.save(user);
 
     log.debug("UserService changeEmail completed, id={}", userId);
@@ -112,7 +110,6 @@ public class UserServiceImpl implements UserService {
     User user = getUser(userId);
 
     if (!passwordHasher.matches(oldPassword, user.getHashedPassword())) {
-      log.error("password was not updated, invalid credentials");
       throw new InvalidCredentialsException("Invalid credentials");
     }
 
@@ -121,29 +118,28 @@ public class UserServiceImpl implements UserService {
     user.changePassword(hashedNewPassword);
     userRepository.save(user);
 
-    log.debug("user updatePassword completed, userId={}", userId);
+    log.debug("UserService updatePassword completed, userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional
   @Override
   public UserDto activate(@NotNull UUID userId) {
-    log.info("user activate starts, userId={}", userId);
     User user = getUser(userId);
 
     user.activate();
     userRepository.save(user);
+
     user.getEvents().forEach(domainEventPublisher::publish);
     user.clearEvents();
 
-    log.debug("user activate completed, userId={}", userId);
+    log.debug("UserService activate completed, userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional
   @Override
   public UserDto deactivate(@NotNull UUID userId) {
-    log.info("user deactivate starts, userId={}", userId);
     User user = getUser(userId);
 
     user.deactivate();
@@ -151,15 +147,13 @@ public class UserServiceImpl implements UserService {
     user.getEvents().forEach(domainEventPublisher::publish);
     user.clearEvents();
 
-    log.debug("user deactivate completed, userId={}", userId);
+    log.debug("UserService deactivate completed, userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional
   @Override
   public UserDto delete(@NotNull UUID userId) {
-    log.info("user delete starts, userId={}", userId);
-
     if (workspaceMemberRepository.existsByUserIdAndRole(userId, WorkspaceRole.ADMIN)) {
       throw new EntityInUseException("Cannot delete user with id " + userId
               + " because this user is admin in workspace");
@@ -167,25 +161,22 @@ public class UserServiceImpl implements UserService {
     User user = getUser(userId);
 
     userRepository.delete(user);
-    log.debug("user delete operation completed, userId={}", userId);
+    log.debug("UserService delete operation completed, userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional(readOnly = true)
   @Override
   public UserDto getById(@NotNull UUID userId) {
-    log.info("user getById operation starts, userId={}", userId);
     User user = getUser(userId);
 
-    log.debug("user getById operation completed, userId={}", userId);
+    log.debug("UserService getById operation completed, userId={}", userId);
     return userMapper.toDto(user);
   }
 
   @Transactional(readOnly = true)
   @Override
   public UserDto getByEmail(@NotBlank String email) {
-    log.info("user getByEmail operation starts, email={}", email);
-
     User user = userRepository
             .findByEmail(email)
             .orElseThrow(() -> {
@@ -193,7 +184,7 @@ public class UserServiceImpl implements UserService {
               return new NotFoundException("User with email " + email + " not found");
             });
 
-    log.debug("user getByEmail operation completed, email={}", email);
+    log.debug("UserService getByEmail operation completed, email={}", email);
     return userMapper.toDto(user);
   }
 

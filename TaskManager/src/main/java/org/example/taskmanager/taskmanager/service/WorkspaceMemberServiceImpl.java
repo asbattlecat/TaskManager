@@ -6,6 +6,8 @@ import org.example.taskmanager.taskmanager.controller.dto.response.WorkspaceMemb
 import org.example.taskmanager.taskmanager.domain.aggregate.WorkspaceMember;
 import org.example.taskmanager.taskmanager.domain.enums.WorkspaceMemberState;
 import org.example.taskmanager.taskmanager.domain.enums.WorkspaceRole;
+import org.example.taskmanager.taskmanager.domain.port.UserAccessPort;
+import org.example.taskmanager.taskmanager.domain.port.WorkspaceAccessPort;
 import org.example.taskmanager.taskmanager.infrastructure.exception.AlreadyExistsException;
 import org.example.taskmanager.taskmanager.infrastructure.exception.EntityInUseException;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
@@ -27,19 +29,19 @@ import java.util.UUID;
 public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   private final WorkspaceMemberRepository workspaceMemberRepository;
   private final WorkspaceMemberMapper workspaceMemberMapper;
-  private final WorkspaceRepository workspaceRepository;
-  private final UserRepository userRepository;
+  private final WorkspaceAccessPort workspaceAccessPort;
+  private final UserAccessPort userAccessPort;
 
   public WorkspaceMemberServiceImpl(
           WorkspaceMemberRepository workspaceMemberRepository,
           WorkspaceMemberMapper workspaceMemberMapper,
-          WorkspaceRepository workspaceRepository,
-          UserRepository userRepository
+          WorkspaceAccessPort workspaceAccessPort,
+          UserAccessPort userAccessPort
   ) {
     this.workspaceMemberRepository = workspaceMemberRepository;
     this.workspaceMemberMapper = workspaceMemberMapper;
-    this.workspaceRepository = workspaceRepository;
-    this.userRepository = userRepository;
+    this.workspaceAccessPort = workspaceAccessPort;
+    this.userAccessPort = userAccessPort;
   }
 
   @Transactional
@@ -54,7 +56,6 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
     checkWorkspaceExists(workspaceId);
 
     if (workspaceMemberRepository.existsByUserIdAndWorkspaceId(userId, workspaceId)) {
-      log.error("workspace member already exists, workspaceId={}, userId={}", workspaceId, userId);
       throw new AlreadyExistsException("WorkspaceMember with workspaceId " + workspaceId
               + " and userId " + userId + " already exists");
     }
@@ -81,6 +82,7 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
     return workspaceMemberMapper.toDto(workspaceMember);
   }
 
+  // TODO: добавить пагинацию?
   @Transactional
   @Override
   public List<WorkspaceMemberDto> getMembersOfWorkspace(
@@ -179,12 +181,12 @@ public class WorkspaceMemberServiceImpl implements WorkspaceMemberService {
   // ================ helpers =================
 
   private void checkUserExists(UUID userId) {
-    if (!userRepository.existsById(userId)) {
+    if (!userAccessPort.exists(userId)) {
       throw new NotFoundException("User with id " + userId + " not found");
     }
   }
   private void checkWorkspaceExists(UUID workspaceId) {
-    if (!workspaceRepository.existsById(workspaceId)) {
+    if (!workspaceAccessPort.exists(workspaceId)) {
       throw new NotFoundException("Workspace with id " + workspaceId + " not found");
     }
   }

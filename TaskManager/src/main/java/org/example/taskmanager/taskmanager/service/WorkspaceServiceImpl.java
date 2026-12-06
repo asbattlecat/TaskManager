@@ -8,14 +8,13 @@ import org.example.taskmanager.taskmanager.controller.dto.response.WorkspaceDto;
 import org.example.taskmanager.taskmanager.domain.aggregate.Project;
 import org.example.taskmanager.taskmanager.domain.aggregate.Workspace;
 import org.example.taskmanager.taskmanager.domain.enums.*;
+import org.example.taskmanager.taskmanager.domain.port.ProjectAccessPort;
 import org.example.taskmanager.taskmanager.domain.port.UserAccessPort;
 import org.example.taskmanager.taskmanager.domain.records.CascadeArchiveResult;
 import org.example.taskmanager.taskmanager.domain.records.CascadeUnarchiveResult;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
 import org.example.taskmanager.taskmanager.mapper.ProjectMapper;
 import org.example.taskmanager.taskmanager.mapper.WorkspaceMapper;
-import org.example.taskmanager.taskmanager.repository.ProjectRepository;
-import org.example.taskmanager.taskmanager.repository.UserRepository;
 import org.example.taskmanager.taskmanager.repository.WorkspaceRepository;
 import org.example.taskmanager.taskmanager.service.interfaces.CascadeArchiveService;
 import org.example.taskmanager.taskmanager.service.interfaces.WorkspaceAccessChecker;
@@ -36,7 +35,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   private final WorkspaceMemberService workspaceMemberService;
   private final CascadeArchiveService cascadeArchiveService;
   private final WorkspaceRepository workspaceRepository;
-  private final ProjectRepository projectRepository;
+  private final ProjectAccessPort projectAccessPort;
   private final WorkspaceMapper workspaceMapper;
   private final UserAccessPort userAccessPort;
   private final ProjectMapper projectMapper;
@@ -47,7 +46,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           WorkspaceMemberService workspaceMemberService,
           CascadeArchiveService cascadeArchiveService,
           WorkspaceRepository workspaceRepository,
-          ProjectRepository projectRepository,
+          ProjectAccessPort projectAccessPort,
           WorkspaceMapper workspaceMapper,
           UserAccessPort userAccessPort,
           ProjectMapper projectMapper
@@ -56,7 +55,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     this.workspaceMemberService = workspaceMemberService;
     this.cascadeArchiveService = cascadeArchiveService;
     this.workspaceRepository = workspaceRepository;
-    this.projectRepository = projectRepository;
+    this.projectAccessPort = projectAccessPort;
     this.workspaceMapper = workspaceMapper;
     this.userAccessPort = userAccessPort;
     this.projectMapper = projectMapper;
@@ -147,7 +146,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     Workspace workspace = getWorkspace(workspaceId, "getProjects");
     isWorkspaceActive(workspace, "getProjects");
     
-    List<Project> projects = projectRepository.findAllByWorkspaceId(workspaceId);
+    List<Project> projects = projectAccessPort.getProjectsByWorkspaceId(workspaceId);
 
     log.debug("WorkspaceService getProjects operation completed, workspaceId={}", workspaceId);
     return projects.stream().map(projectMapper::toDto).toList();
@@ -167,7 +166,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     workspace.changeName(newName);
     workspaceRepository.save(workspace);
 
-    log.debug("WorkspaceService changeName operation completed, workspaceId={}, newName={}", workspaceId, newName);
+    log.debug("WorkspaceService changeName operation completed, workspaceId={}, newName={}",
+            workspaceId, newName);
     return workspaceMapper.toDto(workspace);
   }
 
@@ -195,16 +195,13 @@ public class WorkspaceServiceImpl implements WorkspaceService {
   private Workspace getWorkspace(UUID workspaceId, String operationName) {
     return workspaceRepository
             .findById(workspaceId)
-            .orElseThrow(() -> {
-              log.error("Workspace not found, id={}, operationName={}", workspaceId, operationName);
-              return new NotFoundException("Workspace with id "
-                      + workspaceId + " not found during " + operationName + "operation");
-            });
+            .orElseThrow(() ->
+                    new NotFoundException("Workspace with id "
+                      + workspaceId + " not found during " + operationName + "operation"));
   }
 
   private void isWorkspaceActive(Workspace workspace, String operationName) {
     if (workspace.getArchiveState() != ArchiveState.ACTIVE) {
-      log.error("Cannot do {} because workspace is archived, id={}", operationName, workspace.getId());
       throw new IllegalStateException("Cannot do " + operationName
               + " operation because workspace with id " + workspace.getId() + " is archived");
     }

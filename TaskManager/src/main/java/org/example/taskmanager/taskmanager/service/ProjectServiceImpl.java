@@ -9,6 +9,7 @@ import org.example.taskmanager.taskmanager.domain.enums.ArchiveReason;
 import org.example.taskmanager.taskmanager.domain.enums.ArchiveState;
 import org.example.taskmanager.taskmanager.domain.enums.RootEntityType;
 import org.example.taskmanager.taskmanager.domain.enums.UnarchiveReason;
+import org.example.taskmanager.taskmanager.domain.port.BoardAccessPort;
 import org.example.taskmanager.taskmanager.domain.port.WorkspaceAccessPort;
 import org.example.taskmanager.taskmanager.domain.records.CascadeArchiveResult;
 import org.example.taskmanager.taskmanager.domain.records.CascadeUnarchiveResult;
@@ -31,26 +32,23 @@ import java.util.UUID;
 public class ProjectServiceImpl implements ProjectService {
   private final WorkspaceAccessChecker workspaceAccessChecker;
   private final CascadeArchiveService cascadeArchiveService;
-  private final WorkspaceAccessPort workspaceAccessPort;
   private final ProjectRepository projectRepository;
-  private final BoardRepository boardRepository;
+  private final BoardAccessPort boardAccessPort;
   private final ProjectMapper projectMapper;
   private final BoardMapper boardMapper;
 
   public ProjectServiceImpl(
           WorkspaceAccessChecker workspaceAccessChecker,
           CascadeArchiveService cascadeArchiveService,
-          WorkspaceAccessPort workspaceAccessPort,
           ProjectRepository projectRepository,
-          BoardRepository boardRepository,
+          BoardAccessPort boardAccessPort,
           ProjectMapper projectMapper,
           BoardMapper boardMapper
   ) {
     this.workspaceAccessChecker = workspaceAccessChecker;
     this.cascadeArchiveService = cascadeArchiveService;
-    this.workspaceAccessPort = workspaceAccessPort;
     this.projectRepository = projectRepository;
-    this.boardRepository = boardRepository;
+    this.boardAccessPort = boardAccessPort;
     this.projectMapper = projectMapper;
     this.boardMapper = boardMapper;
   }
@@ -138,7 +136,7 @@ public class ProjectServiceImpl implements ProjectService {
     Project project = getProject(projectId, "getProjectBoards");
     requireProjectActive(project, "getProjectBoards");
 
-    List<Board> boards = boardRepository.findAllByProjectId(projectId);
+    List<Board> boards = boardAccessPort.getBoardsByProjectId(projectId);
 
     log.debug("ProjectService getProjectBoards  completed, projectId={}", projectId);
     return boards.stream().map(boardMapper::toDto).toList();

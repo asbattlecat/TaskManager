@@ -7,6 +7,7 @@ import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundExce
 import org.example.taskmanager.taskmanager.repository.ProjectRepository;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -17,39 +18,28 @@ public class ProjectAccessAdapter implements ProjectAccessPort {
     this.projectRepository = projectRepository;
   }
 
-  /**
-   * Метод для проверки существования Project
-   * @param projectId project ID (UUID)
-   * @return true - project существует, false - project не существует
-   */
   @Override
   public boolean exists(UUID projectId) {
     return projectRepository.existsById(projectId);
   }
 
-  /**
-   * Метод для проверки активности Project
-   * @param projectId project ID (UUID)
-   * @return true - project активен, false - project не активен
-   * @throws NotFoundException в случае несуществования Project по указанному ID
-   */
   @Override
   public boolean isActive(UUID projectId) {
     return getProject(projectId).getArchiveState() == ArchiveState.ACTIVE;
   }
 
-  /**
-   * Метод-фильтр, требующий, чтобы Project по указанному ID был активным
-   * @param projectId project ID (UUID)
-   * @throws NotFoundException в случае несуществования Project по указанному ID
-   * @throws IllegalStateException в случае нахождения Project в состоянии Archived
-   */
+
   @Override
   public void requireActive(UUID projectId, String operationName) {
     if (!isActive(projectId)) {
       throw new IllegalStateException("Cannot do " + operationName
               + " because project with id=" + projectId + " is archived");
     }
+  }
+
+  @Override
+  public List<Project> getProjectsByWorkspaceId(UUID workspaceId) {
+    return projectRepository.findAllByWorkspaceId(workspaceId);
   }
 
   // ====== helpers =======

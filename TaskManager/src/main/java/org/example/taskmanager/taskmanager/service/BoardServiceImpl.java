@@ -42,7 +42,7 @@ public class BoardServiceImpl implements BoardService {
   private final BoardColumnMapper boardColumnMapper;
   private final ProjectAccessPort projectAccessPort;
   private final BoardRepository boardRepository;
-  private final TaskRepository taskRepository;
+  private final TaskRepository taskRepository; // TODO убрать и заменить будущем TaskAccessPort
   private final BoardMapper boardMapper;
   private final TaskMapper taskMapper;
 
@@ -54,7 +54,7 @@ public class BoardServiceImpl implements BoardService {
           ProjectAccessPort projectAccessPort,
           BoardColumnMapper boardColumnMapper,
           BoardRepository boardRepository,
-          TaskRepository taskRepository,
+          TaskRepository taskRepository, // TODO убрать и заменить будущем TaskAccessPort
           BoardMapper boardMapper,
           TaskMapper taskMapper
   ) {
@@ -64,7 +64,7 @@ public class BoardServiceImpl implements BoardService {
     this.projectAccessPort = projectAccessPort;
     this.boardColumnMapper = boardColumnMapper;
     this.boardRepository = boardRepository;
-    this.taskRepository = taskRepository;
+    this.taskRepository = taskRepository; // TODO убрать и заменить будущем TaskAccessPort
     this.boardMapper = boardMapper;
     this.taskMapper = taskMapper;
   }
