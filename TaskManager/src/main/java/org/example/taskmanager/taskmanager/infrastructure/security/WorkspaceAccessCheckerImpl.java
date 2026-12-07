@@ -1,26 +1,18 @@
 package org.example.taskmanager.taskmanager.infrastructure.security;
 
 import lombok.extern.slf4j.Slf4j;
-import org.example.taskmanager.taskmanager.domain.aggregate.Board;
-import org.example.taskmanager.taskmanager.domain.aggregate.Project;
-import org.example.taskmanager.taskmanager.domain.aggregate.Workspace;
-import org.example.taskmanager.taskmanager.domain.aggregate.WorkspaceMember;
+import org.example.taskmanager.taskmanager.domain.aggregate.*;
 import org.example.taskmanager.taskmanager.domain.enums.ArchiveState;
 import org.example.taskmanager.taskmanager.domain.enums.RootEntityType;
 import org.example.taskmanager.taskmanager.domain.enums.WorkspaceMemberState;
 import org.example.taskmanager.taskmanager.infrastructure.exception.AccessDeniedException;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
-import org.example.taskmanager.taskmanager.repository.BoardRepository;
-import org.example.taskmanager.taskmanager.repository.ProjectRepository;
-import org.example.taskmanager.taskmanager.repository.WorkspaceMemberRepository;
-import org.example.taskmanager.taskmanager.repository.WorkspaceRepository;
+import org.example.taskmanager.taskmanager.repository.*;
 import org.example.taskmanager.taskmanager.service.interfaces.WorkspaceAccessChecker;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
-
-// TODO: может, при любом исключительном случае кидать AccessDeniedException?
 @Slf4j
 @Service
 public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
@@ -28,101 +20,58 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
   private final WorkspaceRepository workspaceRepository;
   private final ProjectRepository projectRepository;
   private final BoardRepository boardRepository;
+  private final TaskRepository taskRepository;
 
   public  WorkspaceAccessCheckerImpl(
           WorkspaceMemberRepository workspaceMemberRepository,
           WorkspaceRepository workspaceRepository,
           ProjectRepository projectRepository,
-          BoardRepository boardRepository
-  ) {
+          BoardRepository boardRepository,
+          TaskRepository taskRepository) {
     this.workspaceMemberRepository = workspaceMemberRepository;
     this.workspaceRepository = workspaceRepository;
     this.projectRepository = projectRepository;
     this.boardRepository = boardRepository;
+    this.taskRepository = taskRepository;
   }
 
   /**
-   * Проверка прав доступа указанного WorkspaceMember к Workspace по boardId,
+   * Проверка прав доступа указанного(ых) WorkspaceMember(s) к Workspace по rootEntityId,
    * проверка пользователя на статус (должен быть активен)
+   * @param rootEntityType тип переданной сущности (Board/Project/Workspace)
    * @param rootEntityId ID of RootEntity (UUID)
-   * @param workspaceMemberId ID of WorkspaceMember (UUID)
+   * @param workspaceMemberIds IDs of WorkspaceMembers (UUID)
    */
+
   @Override
   public void check(
           RootEntityType rootEntityType,
           UUID rootEntityId,
-          UUID workspaceMemberId
+          UUID... workspaceMemberIds
   ) {
     try {
-      doCheck(rootEntityType, rootEntityId, workspaceMemberId);
+      UUID workspaceId = getWorkspaceId(rootEntityId, rootEntityType);
+
+      for (UUID id : workspaceMemberIds) {
+        WorkspaceMember member = getMember(id);
+        requireMemberActive(member);
+        requireMemberPartOfWorkspace(member, workspaceId);
+      }
+
     } catch (NotFoundException | IllegalStateException e) {
-      log.warn("Access denied: memberId={}, rootEntityType={}, rootEntityId={}, reason={}",
-              workspaceMemberId, rootEntityType, rootEntityId, e.getMessage(), e);
+      log.warn("Access denied: rootEntityType={}, rootEntityId={}, reason={}, workspaceMemberIds={}",
+              rootEntityType, rootEntityId, e.getMessage(), workspaceMemberIds);
       throw new AccessDeniedException("Access denied", e);
     }
   }
-
-  /**
-   * Проверка прав доступа двоих указанных WorkspaceMember к Workspace по boardId,
-   * проверка пользователя на статус (должен быть активен). Этот метод был
-   * добавлен во благо уменьшения количества запросов к бд.
-   * @param rootEntityId ID of RootEntity (UUID)
-   * @param firstMemberId ID of first WorkspaceMember (UUID)
-   * @param secondMemberId ID of second WorkspaceMember (uUID)
-   */
-  @Override
-  public void checkTwo(
-          RootEntityType rootEntityType,
-          UUID rootEntityId,
-          UUID firstMemberId,
-          UUID secondMemberId
-  ) {
-    try {
-      doCheckTwo(rootEntityType, rootEntityId, firstMemberId, secondMemberId);
-    } catch (NotFoundException | IllegalStateException e) {
-      log.warn("Access denied: firstMemberId={}, secondMemberId={}, rootEntityType={}, rootEntityId={}, reason={}",
-              firstMemberId, secondMemberId, rootEntityType, rootEntityId, e.getMessage(), e);
-      throw new AccessDeniedException("Access denied", e);
-    }
-  }
-
-  // TODO не повредит ли проверка на активность внутри этих методов вызываемым методам?
-  // TODO не повредит ли проверка на активность внутри этих методов вызываемым методам?
-  // TODO не повредит ли проверка на активность внутри этих методов вызываемым методам?
-  // к примеру, методу unarchive в сервисах
-
 
   // ========== helpers ===============
 
-  private void doCheck(
-          RootEntityType rootEntityType,
-          UUID rootEntityId,
-          UUID workspaceMemberId
-  ) {
-    UUID workspaceId = getWorkspaceId(rootEntityId, rootEntityType);
-    WorkspaceMember member = getMember(workspaceMemberId);
-    requireMemberActive(member);
-    requireMemberPartOfWorkspace(member, workspaceId);
-  }
-
-  private void doCheckTwo(
-          RootEntityType rootEntityType,
-          UUID rootEntityId,
-          UUID firstMemberId,
-          UUID secondMemberId
-  ) {
-    UUID workspaceId = getWorkspaceId(rootEntityId, rootEntityType);
-    WorkspaceMember first = getMember(firstMemberId);
-    requireMemberActive(first);
-    requireMemberPartOfWorkspace(first, workspaceId);
-    WorkspaceMember second = getMember(secondMemberId);
-    requireMemberActive(second);
-    requireMemberPartOfWorkspace(second, workspaceId);
-  }
-
   private UUID getWorkspaceId(UUID rootEntityId, RootEntityType rootEntityType) {
     UUID workspaceId;
-    if (rootEntityType == RootEntityType.BOARD) {
+    if (rootEntityType == RootEntityType.TASK) {
+      workspaceId = getWorkspaceIdByTask(rootEntityId);
+    } else if (rootEntityType == RootEntityType.BOARD) {
       workspaceId = getWorkspaceIdByBoard(rootEntityId);
     } else if (rootEntityType == RootEntityType.PROJECT) {
       workspaceId = getWorkspaceIdByProject(rootEntityId);
@@ -133,10 +82,19 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     return workspaceId;
   }
 
+  private Task getTask(UUID taskId) {
+    Task task = taskRepository.findById(taskId)
+            .orElseThrow(() -> new NotFoundException("Task not found, id=" + taskId));
+    requireTaskActive(task);
+
+    return task;
+  }
+
   private Board getBoard(UUID boardId) {
     Board board = boardRepository.findById(boardId)
             .orElseThrow(() -> new NotFoundException("Board not found, id=" + boardId));
     requireBoardActive(board);
+
     return board;
   }
 
@@ -146,6 +104,13 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     requireProjectActive(project);
 
     return project;
+  }
+
+  private UUID getWorkspaceIdByTask(UUID taskId) {
+    Task task = getTask(taskId);
+    Board board = getBoard(task.getBoardId());
+    Project project = getProject(board.getProjectId());
+    return project.getWorkspaceId();
   }
 
   private UUID getWorkspaceIdByBoard(UUID boardId) {
@@ -165,6 +130,12 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
     if (workspace.getArchiveState() != ArchiveState.ACTIVE)
       throw new IllegalStateException("Workspace with id=" + workspaceId + " is archived");
+  }
+
+  private void requireTaskActive(Task task) {
+    if (task.getArchiveState() != ArchiveState.ACTIVE) {
+      throw new IllegalStateException("Task with id=" + task.getId() + " is archived");
+    }
   }
 
   private void requireBoardActive(Board board) {

@@ -83,7 +83,7 @@ public class TaskServiceImpl implements TaskService {
     if (assigneeMemberId == null || Objects.equals(creatorMemberId, assigneeMemberId)) {
       workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId);
     } else {
-      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
+      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
     }
 
     // значит это kanban доска
@@ -358,7 +358,7 @@ public class TaskServiceImpl implements TaskService {
     if (Objects.equals(newAssigneeId, workspaceMemberId) || newAssigneeId == null) {
       workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
     } else {
-      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, task.getBoardId(), newAssigneeId, workspaceMemberId);
+      workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), newAssigneeId, workspaceMemberId);
     }
 
     if (!Objects.equals(task.getAssigneeId(), newAssigneeId)) {
@@ -445,7 +445,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     if (assigneeId != null) {
-      workspaceAccessChecker.checkTwo(RootEntityType.BOARD, boardId, workspaceMemberId, assigneeId);
+      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, workspaceMemberId, assigneeId);
     } else {
       workspaceAccessChecker.check(RootEntityType.BOARD, boardId, workspaceMemberId);
     }
