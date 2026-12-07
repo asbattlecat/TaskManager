@@ -115,9 +115,10 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Task archive operation starts, taskId={}", taskId);
-    Task task = getTask(taskId, "archive");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
 
+    Task task = getTask(taskId, "archive");
+    
     ArchiveState oldValue = task.getArchiveState();
     task.archive(ArchiveReason.USER_ACTION);
     taskRepository.save(task);
@@ -142,8 +143,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Board unarchive starts, taskId={}", taskId);
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "unarchive");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     ArchiveState oldValue = task.getArchiveState();
     task.unarchive(UnarchiveReason.USER_ACTION);
@@ -171,8 +173,9 @@ public class TaskServiceImpl implements TaskService {
           @NotBlank String newName,
           @NotNull UUID workspaceMemberId
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "changeName");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getName(), newName)) {
       String old = task.getName();
@@ -200,8 +203,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull String newDescription,
           @NotNull UUID workspaceMemberId
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "changeDescription");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getDescription(), newDescription)) {
       String old = task.getDescription();
@@ -229,8 +233,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull TaskPriority newPriority,
           @NotNull UUID workspaceMemberId
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "changePriority");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getPriority(), newPriority)) {
       TaskPriority old = task.getPriority();
@@ -258,9 +263,10 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID newColumnId,
           @NotNull UUID workspaceMemberId
   ) {
-    Task task = getTask(taskId, "changeColumn");
-    // WorkspaceMember с указанным memberId является участником Workspace по Task
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
+    Task task = getTask(taskId, "changeColumnId");
+
     boardAccessPort.requireKanban(task.getBoardId(), "changeColumnId");
 
     if (!Objects.equals(task.getColumnId(), newColumnId)) {
@@ -292,8 +298,9 @@ public class TaskServiceImpl implements TaskService {
           Instant newDeadline,
           @NotNull UUID workspaceMemberId
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "changeDeadline");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (!Objects.equals(task.getDeadline(), newDeadline)) {
       Instant old = task.getDeadline();
@@ -323,8 +330,9 @@ public class TaskServiceImpl implements TaskService {
   ) {
     log.info("TaskService changeStatus starts, taskId={}, newStatus={}, workspaceMemberId={}",
             taskId, newStatus, workspaceMemberId);
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "changeStatus");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     if (task.getStatus() != newStatus) {
       TaskStatus old = task.getStatus();
@@ -354,12 +362,13 @@ public class TaskServiceImpl implements TaskService {
   ) {
     log.info("TaskService setAssignee starts, taskId={}, workspaceMemberId={}, workspaceMemberId={}",
             taskId, newAssigneeId, workspaceMemberId);
-    Task task = getTask(taskId, "setAssignee");
     if (Objects.equals(newAssigneeId, workspaceMemberId) || newAssigneeId == null) {
-      workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
+      workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
     } else {
-      workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), newAssigneeId, workspaceMemberId);
+      workspaceAccessChecker.check(RootEntityType.TASK, taskId, newAssigneeId, workspaceMemberId);
     }
+
+    Task task = getTask(taskId, "changeAssigneeId");
 
     if (!Objects.equals(task.getAssigneeId(), newAssigneeId)) {
       UUID old = task.getAssigneeId();
@@ -387,8 +396,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId,
           @NotBlank String content
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "addComment");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     Comment comment = task.addComment(workspaceMemberId, content);
     taskRepository.save(task);
@@ -414,8 +424,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull TagColor color,
           @NotNull UUID workspaceMemberId
   ) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     Task task = getTask(taskId, "addTag");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), workspaceMemberId);
 
     Tag tag = task.addTag(name, color);
     taskRepository.save(task);
@@ -467,9 +478,9 @@ public class TaskServiceImpl implements TaskService {
   // TODO добавить пагинацию
   @Transactional(readOnly = true)
   @Override
-  public List<AuditEntityDto> getTaskChangesHistory(@NotNull UUID taskId, @NotNull UUID memberId) {
-    Task task = getTask(taskId, "getTaskChangesHistory");
-    workspaceAccessChecker.check(RootEntityType.BOARD, task.getBoardId(), memberId);
+  public List<AuditEntityDto> getTaskChangesHistory(@NotNull UUID taskId, @NotNull UUID workspaceMemberId) {
+    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+
     return auditEntityService.getTaskChangesHistory(taskId);
   }
 
