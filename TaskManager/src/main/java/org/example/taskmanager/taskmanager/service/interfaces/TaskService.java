@@ -1,5 +1,6 @@
 package org.example.taskmanager.taskmanager.service.interfaces;
 
+import jakarta.validation.constraints.NotNull;
 import org.example.taskmanager.taskmanager.controller.dto.response.AuditEntityDto;
 import org.example.taskmanager.taskmanager.controller.dto.response.CommentDto;
 import org.example.taskmanager.taskmanager.controller.dto.response.TagDto;
@@ -38,8 +39,7 @@ public interface TaskService {
   TaskDto changeDeadline(UUID taskId, Instant newDeadline, UUID memberId);
   TaskDto changeStatus(UUID taskId, TaskStatus newStatus, UUID memberId);
   TaskDto changeAssigneeId(UUID taskId, UUID workspaceMemberId, UUID memberId);
-  CommentDto addComment(UUID taskId, UUID workspaceMemberId, String content);
-  TagDto addTag(UUID taskId, String name, TagColor color, UUID memberId);
+  void addTag(@NotNull UUID taskId, @NotNull UUID tagId, @NotNull UUID workspaceMemberId);
   List<TaskDto> filter(UUID boardId, TaskStatus status, UUID assigneeId, String tagName,
                        UUID workspaceMemberId);
   List<AuditEntityDto> getTaskChangesHistory(UUID taskId, UUID memberId);

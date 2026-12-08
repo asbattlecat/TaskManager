@@ -2,6 +2,7 @@ package org.example.taskmanager.taskmanager.infrastructure.security;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.taskmanager.taskmanager.domain.aggregate.*;
+import org.example.taskmanager.taskmanager.domain.entity.Tag;
 import org.example.taskmanager.taskmanager.domain.enums.ArchiveState;
 import org.example.taskmanager.taskmanager.domain.enums.RootEntityType;
 import org.example.taskmanager.taskmanager.domain.enums.WorkspaceMemberState;
@@ -21,18 +22,22 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
   private final ProjectRepository projectRepository;
   private final BoardRepository boardRepository;
   private final TaskRepository taskRepository;
+  private final TagRepository tagRepository;
 
   public  WorkspaceAccessCheckerImpl(
           WorkspaceMemberRepository workspaceMemberRepository,
           WorkspaceRepository workspaceRepository,
           ProjectRepository projectRepository,
           BoardRepository boardRepository,
-          TaskRepository taskRepository) {
+          TaskRepository taskRepository,
+          TagRepository tagRepository
+  ) {
     this.workspaceMemberRepository = workspaceMemberRepository;
     this.workspaceRepository = workspaceRepository;
     this.projectRepository = projectRepository;
     this.boardRepository = boardRepository;
     this.taskRepository = taskRepository;
+    this.tagRepository = tagRepository;
   }
 
   /**
@@ -69,17 +74,31 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
   private UUID getWorkspaceId(UUID rootEntityId, RootEntityType rootEntityType) {
     UUID workspaceId;
-    if (rootEntityType == RootEntityType.TASK) {
-      workspaceId = getWorkspaceIdByTask(rootEntityId);
-    } else if (rootEntityType == RootEntityType.BOARD) {
-      workspaceId = getWorkspaceIdByBoard(rootEntityId);
-    } else if (rootEntityType == RootEntityType.PROJECT) {
-      workspaceId = getWorkspaceIdByProject(rootEntityId);
-    } else {
-      workspaceId = rootEntityId;
-    }
+
+    workspaceId = switch (rootEntityType) {
+      case WORKSPACE ->
+              rootEntityId;
+
+      case PROJECT ->
+              getWorkspaceIdByProject(rootEntityId);
+
+      case BOARD ->
+              getWorkspaceIdByBoard(rootEntityId);
+
+      case TASK ->
+              getWorkspaceIdByTask(rootEntityId);
+
+      case TAG ->
+              getWorkspaceIdByTag(rootEntityId);
+    };
+
     requireWorkspaceActive(workspaceId);
     return workspaceId;
+  }
+
+  private Tag getTag(UUID tagId) {
+    return tagRepository.findById(tagId)
+            .orElseThrow(() -> new NotFoundException("Tag not found, id=" + tagId));
   }
 
   private Task getTask(UUID taskId) {
@@ -104,6 +123,11 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     requireProjectActive(project);
 
     return project;
+  }
+
+  private UUID getWorkspaceIdByTag(UUID tagId) {
+    Tag tag = getTag(tagId);
+    return tag.getWorkspaceId();
   }
 
   private UUID getWorkspaceIdByTask(UUID taskId) {

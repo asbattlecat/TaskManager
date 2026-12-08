@@ -92,7 +92,7 @@
 ### TaskAggregate
 
 Корень: Task  
-Внутренние сущности: Comment, Tag, AuditEntry
+Внутренние сущности: AuditEntry
 
 Внешние связи: BoardId, AssigneeUserId
 
@@ -125,9 +125,8 @@
 - Comment/Tag/AuditEntry — часть Task
 
 ### Корректировки:
-- Tag лучше сделать частью TaskAggregate, а не отдельным агрегатом
 - AuditEntry должен быть неизменяемым (immutable)
-- Comment должен иметь собственный идентификатор, но жить внутри Task
+- Вынес из агрегата TaskAggregate Tag и Comment с целью соответствия модульности системы (во благо будущих фич). Tag-и хранятся в Task в виде Set<UUID>, а Comment просто имеет поле UUID taskId
 
 ---
 

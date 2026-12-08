@@ -22,9 +22,8 @@ public class Comment {
   @Id
   private UUID id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "task_id", nullable = false, updatable = false)
-  private Task task;
+  @Column(nullable = false)
+  private UUID taskId;
 
   @Column(nullable = false, updatable = false)
   private UUID authorId;
@@ -38,10 +37,13 @@ public class Comment {
   @Column
   private Instant updatedAt = null;
 
-  public Comment(@NotNull Task task, @NotNull UUID authorId, @NotBlank String content) {
+  @Version
+  private Long version;
+
+  public Comment(@NotNull UUID taskId, @NotNull UUID authorId, @NotBlank String content) {
     id = UUID.randomUUID();
 
-    this.task = task;
+    this.taskId = taskId;
     this.authorId = authorId;
     this.content = content;
 
@@ -55,7 +57,7 @@ public class Comment {
     this.content = newContent;
 
     touch();
-    log.debug("comment changeContent completed, id={}, old={}, new={}", id, old, newContent);
+    log.debug("Comment changeContent completed, id={}, old={}, new={}", id, old, newContent);
   }
 
   @Override

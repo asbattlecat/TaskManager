@@ -68,21 +68,16 @@ public class Task extends AggregateRoot {
   @Version
   private Long version;
 
-  @OneToMany(
-          mappedBy = "task",
-          cascade = CascadeType.ALL,
-          orphanRemoval = true,
+  @ElementCollection(
           fetch = FetchType.LAZY
   )
-  private List<Comment> comments = new ArrayList<>();
-
-  @OneToMany(
-          mappedBy = "task",
-          cascade = CascadeType.ALL,
-          orphanRemoval = true,
-          fetch = FetchType.LAZY
+  @CollectionTable(
+          name = "task_tag",
+          joinColumns = @JoinColumn(name = "task_id"),
+          uniqueConstraints = @UniqueConstraint(columnNames = {"task_id", "tag_ids"})
   )
-  private Set<Tag> tags = new HashSet<>();
+  @Column(nullable = false, name = "tag_ids")
+  private Set<UUID> tagIds = new HashSet<>();
 
   public Task(
           @NotNull  UUID boardId,
@@ -130,7 +125,7 @@ public class Task extends AggregateRoot {
   // =========== архивация/разархивация =============
 
   public void archive(@NotNull ArchiveReason reason) {
-    log.info("task archive operation starts, id={}, reason={}", id, reason);
+    log.info("Task archive operation starts, id={}, reason={}", id, reason);
     if (archiveState != ArchiveState.ACTIVE) {
       throw new IllegalStateException("Task is already archived");
     }
@@ -141,13 +136,13 @@ public class Task extends AggregateRoot {
       archiveState = ArchiveState.PARENT_ARCHIVED;
     }
 
-    log.info("task archived, id={}, reason={}", id, reason);
+    log.info("Task archived, id={}, reason={}", id, reason);
 //    registerEvent(new TaskArchivedEvent(id));
     touch();
   }
 
   public void unarchive(@NotNull UnarchiveReason reason) {
-    log.info("task unarchive operation starts, id={}, reason={}", id, reason);
+    log.info("Task unarchive operation starts, id={}, reason={}", id, reason);
     if (archiveState == ArchiveState.ACTIVE) {
       throw new IllegalStateException("Task is already active, cannot unarchive");
     }
@@ -156,7 +151,7 @@ public class Task extends AggregateRoot {
 
     archiveState = ArchiveState.ACTIVE;
 
-    log.info("task unarchived, id={}, reason={}", id, reason);
+    log.info("Task unarchived, id={}, reason={}", id, reason);
 //    registerEvent(new TaskUnarchivedEvent(id));
     touch();
   }
@@ -182,7 +177,7 @@ public class Task extends AggregateRoot {
     UUID old = columnId;
     this.columnId = newColumnId;
     touch();
-    log.debug("task changeColumnId completed, id={}, old={}, new={}", id, old, newColumnId);
+    log.debug("Task changeColumnId completed, id={}, old={}, new={}", id, old, newColumnId);
   }
 
   public void changeName(@NotBlank String newName) {
@@ -192,7 +187,7 @@ public class Task extends AggregateRoot {
     String old = name;
     this.name = newName;
     touch();
-    log.debug("task changeName completed, id={}, old={}, new={}", id, old, newName);
+    log.debug("Task changeName completed, id={}, old={}, new={}", id, old, newName);
   }
 
   public void changeDescription(String newDescription) {
@@ -202,18 +197,18 @@ public class Task extends AggregateRoot {
     String old = description;
     this.description = newDescription;
     touch();
-    log.debug("task changeDescription completed, id={}, old={}, new={}", id, old, newDescription);
+    log.debug("Task changeDescription completed, id={}, old={}, new={}", id, old, newDescription);
   }
 
   public void changeStatus(@NotNull TaskStatus newStatus) {
-    log.info("task changeStatus operation starts, id={}, newStatus={}", id, newStatus);
+    log.info("Task changeStatus operation starts, id={}, newStatus={}", id, newStatus);
     if (status == newStatus) return;
     requireActive("changeStatus");
 
     TaskStatus old = status;
     this.status = newStatus;
     touch();
-    log.debug("task changeStatus completed, id={}, old={}, new={}", id, old, newStatus);
+    log.debug("Task changeStatus completed, id={}, old={}, new={}", id, old, newStatus);
   }
 
   public void changePriority(@NotNull TaskPriority newPriority) {
@@ -223,18 +218,18 @@ public class Task extends AggregateRoot {
     TaskPriority old = priority;
     this.priority = newPriority;
     touch();
-    log.debug("task changePriority completed, id={}, old={}, new={}", id, old, newPriority);
+    log.debug("Task changePriority completed, id={}, old={}, new={}", id, old, newPriority);
   }
 
   public void changeAssigneeId(UUID newAssigneeId) {
-    log.info("task changeAssigneeId operation starts, id={}, newAssigneeId={}", id, newAssigneeId);
+    log.info("Task changeAssigneeId operation starts, id={}, newAssigneeId={}", id, newAssigneeId);
     if(Objects.equals(assigneeId, newAssigneeId)) return;
     requireActive("changeAssigneeId");
 
     UUID old = assigneeId;
     this.assigneeId = newAssigneeId;
     touch();
-    log.debug("task changeAssignee completed, id={}, old={}, new={}", id, old, newAssigneeId);
+    log.debug("Task changeAssignee completed, id={}, old={}, new={}", id, old, newAssigneeId);
   }
 
   public void changeDeadline(Instant newDeadline) {
@@ -244,37 +239,21 @@ public class Task extends AggregateRoot {
     Instant old = deadline;
     this.deadline = newDeadline;
     touch();
-    log.debug("task changeDeadline completed, id={}, old={}, new={}", id, old, newDeadline);
+    log.debug("Task changeDeadline completed, id={}, old={}, new={}", id, old, newDeadline);
   }
 
-  public Comment addComment(@NotNull UUID authorId, @NotBlank String content) {
-    requireActive("addComment");
-
-    if (authorId == null || content == null)
-      throw new IllegalArgumentException("Task addComment operation: authorId or content is null");
-
-    Comment comment = new Comment(this, authorId, content);
-    comments.add(comment);
-
-    touch();
-    log.debug("task addComment completed, id={}, commentId={}", id, comment.getId());
-    return comment;
-  }
-
-  public Tag addTag(@NotBlank String name, @NotNull TagColor color) {
+  public UUID addTag(@NotNull UUID tagId) {
     requireActive("addTag");
 
-    boolean exists = tags.stream()
-            .anyMatch(t -> t.getName().equalsIgnoreCase(name));
+    boolean exists = tagIds.contains(tagId);
     if (exists)
       throw new AlreadyExistsException("Tag already exists, tag name:" + name);
 
-    Tag tag = new Tag(this, name, color);
-    tags.add(tag);
+    tagIds.add(tagId);
     touch();
 
-    log.debug("task addTag completed, id={}, tagId={}", id, tag.getId());
-    return tag;
+    log.debug("Task addTag completed, id={}, tagId={}", id, tagId);
+    return tagId;
   }
 
   // ===================== вспомогательные методы =====================

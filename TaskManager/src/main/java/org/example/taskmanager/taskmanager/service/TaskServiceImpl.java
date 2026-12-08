@@ -391,57 +391,28 @@ public class TaskServiceImpl implements TaskService {
 
   @Transactional
   @Override
-  public CommentDto addComment(
+  public void addTag(
           @NotNull UUID taskId,
-          @NotNull UUID workspaceMemberId,
-          @NotBlank String content
-  ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
-
-    Task task = getTask(taskId, "addComment");
-
-    Comment comment = task.addComment(workspaceMemberId, content);
-    taskRepository.save(task);
-
-    auditEntityService.create(
-            taskId,
-            workspaceMemberId,
-            "comments",
-            null,
-            content
-    );
-
-    log.debug("TaskService addComment completed, taskId={}, workspaceMemberId={}, content={}",
-            taskId, workspaceMemberId, content);
-    return commentMapper.toDto(comment);
-  }
-
-  @Transactional
-  @Override
-  public TagDto addTag(
-          @NotNull UUID taskId,
-          @NotBlank String name,
-          @NotNull TagColor color,
+          @NotNull UUID tagId,
           @NotNull UUID workspaceMemberId
   ) {
     workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "addTag");
 
-    Tag tag = task.addTag(name, color);
+    task.addTag(tagId);
     taskRepository.save(task);
 
     auditEntityService.create(
             taskId,
             workspaceMemberId,
-            "tags",
+            "tagIds",
             null,
-            name
+            tagId.toString()
     );
 
-    log.debug("TaskService addTag completed, taskId={}, name={}, color={}, workspaceMemberId={}",
-            taskId, name, color, workspaceMemberId);
-    return tagMapper.toDto(tag);
+    log.debug("TaskService addTag completed, taskId={}, tagId={}, workspaceMemberId={}",
+            taskId, tagId, workspaceMemberId);
   }
 
   // TODO добавить пагинацию

@@ -15,7 +15,7 @@ public interface WorkspaceAccessChecker {
   /**
    * Проверка прав доступа указанного(ых) WorkspaceMember(s) к Workspace по rootEntityId,
    * проверка пользователя на статус (должен быть активен)
-   * @param rootEntityType тип переданной сущности (Board/Project/Workspace)
+   * @param rootEntityType тип id переданной сущности (Board/Project/Workspace)
    * @param rootEntityId ID of RootEntity (UUID)
    * @param workspaceMemberIds IDs of WorkspaceMembers (UUID)
    */

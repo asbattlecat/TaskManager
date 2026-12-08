@@ -4,5 +4,6 @@ public enum RootEntityType {
   WORKSPACE,
   PROJECT,
   BOARD,
-  TASK
+  TASK,
+  TAG
 }
