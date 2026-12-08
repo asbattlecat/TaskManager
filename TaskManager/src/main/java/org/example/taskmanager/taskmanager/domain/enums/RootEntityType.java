@@ -5,5 +5,6 @@ public enum RootEntityType {
   PROJECT,
   BOARD,
   TASK,
-  TAG
+  TAG,
+  COMMENT
 }

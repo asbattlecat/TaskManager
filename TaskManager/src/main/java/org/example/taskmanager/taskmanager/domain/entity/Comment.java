@@ -25,8 +25,9 @@ public class Comment {
   @Column(nullable = false)
   private UUID taskId;
 
+  // это WorkspaceMemberId по сути
   @Column(nullable = false, updatable = false)
-  private UUID authorId;
+  private UUID authorMemberId;
 
   @Column(nullable = false)
   private String content;
@@ -40,11 +41,15 @@ public class Comment {
   @Version
   private Long version;
 
-  public Comment(@NotNull UUID taskId, @NotNull UUID authorId, @NotBlank String content) {
+  public Comment(
+          @NotNull UUID taskId,
+          @NotNull UUID authorMemberId,
+          @NotBlank String content
+  ) {
     id = UUID.randomUUID();
 
     this.taskId = taskId;
-    this.authorId = authorId;
+    this.authorMemberId = authorMemberId;
     this.content = content;
 
     this.createdAt = Instant.now();
