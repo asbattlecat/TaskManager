@@ -10,13 +10,11 @@ import org.example.taskmanager.taskmanager.domain.enums.ArchiveState;
 import org.example.taskmanager.taskmanager.domain.enums.RootEntityType;
 import org.example.taskmanager.taskmanager.domain.enums.UnarchiveReason;
 import org.example.taskmanager.taskmanager.domain.port.BoardAccessPort;
-import org.example.taskmanager.taskmanager.domain.port.WorkspaceAccessPort;
 import org.example.taskmanager.taskmanager.domain.records.CascadeArchiveResult;
 import org.example.taskmanager.taskmanager.domain.records.CascadeUnarchiveResult;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
 import org.example.taskmanager.taskmanager.mapper.BoardMapper;
 import org.example.taskmanager.taskmanager.mapper.ProjectMapper;
-import org.example.taskmanager.taskmanager.repository.BoardRepository;
 import org.example.taskmanager.taskmanager.repository.ProjectRepository;
 import org.example.taskmanager.taskmanager.service.interfaces.CascadeArchiveService;
 import org.example.taskmanager.taskmanager.service.interfaces.ProjectService;
@@ -63,7 +61,7 @@ public class ProjectServiceImpl implements ProjectService {
   ) {
     log.info("Creating project, workspaceId={}, name={}, description={}", workspaceId, name, description);
     // проверка существования Workspace производится внутри
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, memberId);
 
     Project project = new Project(workspaceId, name, description);
     projectRepository.save(project);
@@ -81,7 +79,7 @@ public class ProjectServiceImpl implements ProjectService {
           UUID memberId
   ) {
     log.info("Project archive starts, projectId={}", projectId);
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
     Project project = getProject(projectId, "archive");
 
     project.archive(ArchiveReason.USER_ACTION);
@@ -104,8 +102,8 @@ public class ProjectServiceImpl implements ProjectService {
           UUID memberId
   ) {
     log.info("Project unarchive starts, projectId={}", projectId);
-    // проверка активности родителя происходит внутри check
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    // проверка активности родителя происходит внутри checkMembersPartOfWorkspace
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
 
     Project project = getProject(projectId, "unarchive");
 
@@ -131,7 +129,7 @@ public class ProjectServiceImpl implements ProjectService {
           UUID projectId,
           UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
 
     Project project = getProject(projectId, "getProjectBoards");
     requireProjectActive(project, "getProjectBoards");
@@ -149,7 +147,7 @@ public class ProjectServiceImpl implements ProjectService {
           String newName,
           UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
     Project project = getProject(projectId, "changeName");
 
     // проверка на активность происходит внутри агрегата
@@ -167,7 +165,7 @@ public class ProjectServiceImpl implements ProjectService {
           String newDescription,
           UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
     Project project = getProject(projectId, "changeDescription");
 
     // проверка на активность происходит внутри агрегата

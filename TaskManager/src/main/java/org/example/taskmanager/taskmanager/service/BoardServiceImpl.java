@@ -81,7 +81,7 @@ public class BoardServiceImpl implements BoardService {
     log.info("Creating board, projectId={}, name={}, description={}, boardType={}",
             projectId, name, description, boardType);
 
-    workspaceAccessChecker.check(RootEntityType.PROJECT, projectId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.PROJECT, projectId, memberId);
     projectAccessPort.requireActive(projectId, "create");
 
     Board board = new Board(projectId, name, description, boardType);
@@ -100,7 +100,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull UUID memberId
   ) {
     log.info("Board archive starts, boardId={}", boardId);
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "archive");
 
@@ -124,7 +124,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull UUID memberId
   ) {
     log.info("Board unarchive starts, boardId={}", boardId);
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "unarchive");
 
@@ -150,7 +150,7 @@ public class BoardServiceImpl implements BoardService {
           @NotBlank String newName,
           @NotNull UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
     Board board = getBoard(boardId, "changeName");
 
     // проверка активности борда будет внутри агрегата
@@ -167,7 +167,7 @@ public class BoardServiceImpl implements BoardService {
           String newDescription,
           @NotNull UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
     Board board = getBoard(boardId, "changeDescription");
 
     // проверка активности борда будет внутри агрегата
@@ -184,7 +184,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull UUID boardId,
           @NotNull UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
     Board board = getBoard(boardId, "getTasks");
     requireBoardActive(board, "getTasks");
 
@@ -202,7 +202,7 @@ public class BoardServiceImpl implements BoardService {
           @NotBlank String newName,
           @NotNull UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "changeColumnName");
     requireBoardActive(board, "changeColumnName");
@@ -241,7 +241,7 @@ public class BoardServiceImpl implements BoardService {
           @NotNull Integer newPosition,
           @NotNull UUID memberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.BOARD, boardId, memberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, memberId);
 
     Board board = getBoard(boardId, "changeColumnPosition");
     requireBoardActive(board, "changeColumnPosition");

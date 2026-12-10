@@ -93,7 +93,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Workspace archive starts, workspaceId={}", workspaceId);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "archive");
 
@@ -117,7 +117,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Workspace unarchive starts, workspaceId={}", workspaceId);
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "unarchive");
 
@@ -141,7 +141,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           @NotNull UUID workspaceId,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "getProjects");
     isWorkspaceActive(workspace, "getProjects");
@@ -159,7 +159,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           @NotBlank String newName,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "changeName");
 
@@ -178,7 +178,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
           String newDescription,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, workspaceMemberId);
 
     Workspace workspace = getWorkspace(workspaceId, "changeDescription");
 

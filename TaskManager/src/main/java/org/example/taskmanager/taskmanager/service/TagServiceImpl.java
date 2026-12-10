@@ -50,12 +50,10 @@ public class TagServiceImpl implements TagService {
     log.info("Creating tag, workspaceId={}, name={}, color={}, creatorMemberId={}",
             workspaceId, name, color, creatorMemberId);
     /*
-      Здесь проводится проверка:
+      Здесь плюсом проводится проверка:
          наличия в репозитории Workspace с таким ID
-         активность Workspace
-         активность creatorMemberId
      */
-    workspaceAccessChecker.check(RootEntityType.WORKSPACE, workspaceId, creatorMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.WORKSPACE, workspaceId, creatorMemberId);
 
     String normalizedName = name.toLowerCase();
     if (tagRepository.existsByNormalizedNameAndColor(normalizedName, color)) {
@@ -73,7 +71,7 @@ public class TagServiceImpl implements TagService {
   @Transactional
   @Override
   public TagDto delete(UUID tagId, UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.TAG, tagId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TAG, tagId, workspaceMemberId);
 
     Tag tag = getTag(tagId);
     tagRepository.delete(tag);
@@ -85,7 +83,7 @@ public class TagServiceImpl implements TagService {
   @Transactional
   @Override
   public TagDto changeName(UUID tagId, String newName, UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.TAG, tagId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TAG, tagId, workspaceMemberId);
 
     Tag tag = getTag(tagId);
     String old = tag.getName();
@@ -100,7 +98,7 @@ public class TagServiceImpl implements TagService {
   @Transactional
   @Override
   public TagDto changeColor(UUID tagId, TagColor newColor, UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.TAG, tagId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TAG, tagId, workspaceMemberId);
 
     Tag tag = getTag(tagId);
     TagColor old = tag.getColor();

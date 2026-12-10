@@ -4,18 +4,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.example.taskmanager.taskmanager.controller.dto.response.AuditEntityDto;
-import org.example.taskmanager.taskmanager.controller.dto.response.CommentDto;
-import org.example.taskmanager.taskmanager.controller.dto.response.TagDto;
 import org.example.taskmanager.taskmanager.controller.dto.response.TaskDto;
 import org.example.taskmanager.taskmanager.domain.aggregate.Task;
-import org.example.taskmanager.taskmanager.domain.entity.*;
 import org.example.taskmanager.taskmanager.domain.enums.*;
 import org.example.taskmanager.taskmanager.domain.port.BoardAccessPort;
 import org.example.taskmanager.taskmanager.infrastructure.event.DomainEventPublisher;
 import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
 import org.example.taskmanager.taskmanager.infrastructure.specification.TaskSpecification;
-import org.example.taskmanager.taskmanager.mapper.CommentMapper;
-import org.example.taskmanager.taskmanager.mapper.TagMapper;
 import org.example.taskmanager.taskmanager.service.interfaces.AuditEntityService;
 import org.example.taskmanager.taskmanager.service.interfaces.WorkspaceAccessChecker;
 import org.example.taskmanager.taskmanager.mapper.TaskMapper;
@@ -40,9 +35,7 @@ public class TaskServiceImpl implements TaskService {
   private final AuditEntityService auditEntityService;
   private final BoardAccessPort boardAccessPort;
   private final TaskRepository taskRepository;
-  private final CommentMapper commentMapper;
   private final TaskMapper taskMapper;
-  private final TagMapper tagMapper;
 
   public TaskServiceImpl(
           WorkspaceAccessChecker workspaceAccessChecker,
@@ -50,18 +43,14 @@ public class TaskServiceImpl implements TaskService {
           AuditEntityService auditEntityService,
           BoardAccessPort boardAccessPort,
           TaskRepository taskRepository,
-          CommentMapper commentMapper,
-          TaskMapper taskMapper,
-          TagMapper tagMapper
+          TaskMapper taskMapper
   ) {
     this.workspaceAccessChecker = workspaceAccessChecker;
     this.domainEventPublisher = domainEventPublisher;
     this.auditEntityService = auditEntityService;
     this.boardAccessPort = boardAccessPort;
     this.taskRepository = taskRepository;
-    this.commentMapper = commentMapper;
     this.taskMapper = taskMapper;
-    this.tagMapper = tagMapper;
   }
 
   @Transactional
@@ -81,9 +70,9 @@ public class TaskServiceImpl implements TaskService {
 
     // ==================== проверка входных данных =================
     if (assigneeMemberId == null || Objects.equals(creatorMemberId, assigneeMemberId)) {
-      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, creatorMemberId);
     } else {
-      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, creatorMemberId, assigneeMemberId);
     }
 
     // значит это kanban доска
@@ -115,7 +104,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Task archive operation starts, taskId={}", taskId);
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "archive");
     
@@ -143,7 +132,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     log.info("Board unarchive starts, taskId={}", taskId);
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "unarchive");
 
@@ -173,7 +162,7 @@ public class TaskServiceImpl implements TaskService {
           @NotBlank String newName,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changeName");
 
@@ -203,7 +192,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull String newDescription,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changeDescription");
 
@@ -233,7 +222,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull TaskPriority newPriority,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changePriority");
 
@@ -263,7 +252,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID newColumnId,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changeColumnId");
 
@@ -298,7 +287,7 @@ public class TaskServiceImpl implements TaskService {
           Instant newDeadline,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changeDeadline");
 
@@ -330,7 +319,7 @@ public class TaskServiceImpl implements TaskService {
   ) {
     log.info("TaskService changeStatus starts, taskId={}, newStatus={}, workspaceMemberId={}",
             taskId, newStatus, workspaceMemberId);
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "changeStatus");
 
@@ -363,9 +352,9 @@ public class TaskServiceImpl implements TaskService {
     log.info("TaskService setAssignee starts, taskId={}, workspaceMemberId={}, workspaceMemberId={}",
             taskId, newAssigneeId, workspaceMemberId);
     if (Objects.equals(newAssigneeId, workspaceMemberId) || newAssigneeId == null) {
-      workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
     } else {
-      workspaceAccessChecker.check(RootEntityType.TASK, taskId, newAssigneeId, workspaceMemberId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, newAssigneeId, workspaceMemberId);
     }
 
     Task task = getTask(taskId, "changeAssigneeId");
@@ -396,7 +385,7 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID tagId,
           @NotNull UUID workspaceMemberId
   ) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     Task task = getTask(taskId, "addTag");
 
@@ -427,9 +416,9 @@ public class TaskServiceImpl implements TaskService {
           @NotNull UUID workspaceMemberId
   ) {
     if (assigneeId != null) {
-      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, workspaceMemberId, assigneeId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, workspaceMemberId, assigneeId);
     } else {
-      workspaceAccessChecker.check(RootEntityType.BOARD, boardId, workspaceMemberId);
+      workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.BOARD, boardId, workspaceMemberId);
     }
 
     Specification<Task> spec = Specification.unrestricted();
@@ -450,7 +439,7 @@ public class TaskServiceImpl implements TaskService {
   @Transactional(readOnly = true)
   @Override
   public List<AuditEntityDto> getTaskChangesHistory(@NotNull UUID taskId, @NotNull UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, workspaceMemberId);
 
     return auditEntityService.getTaskChangesHistory(taskId);
   }

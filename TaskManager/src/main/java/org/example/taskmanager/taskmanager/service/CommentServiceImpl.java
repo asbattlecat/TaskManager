@@ -37,7 +37,7 @@ public class CommentServiceImpl implements CommentService {
 
     // тут проверяется существование и активность Task/Board/Project/Workspace
     // если че выкинет ДОСТУП ЗАПРЕЩЕН исключение
-    workspaceAccessChecker.check(RootEntityType.TASK, taskId, authorMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.TASK, taskId, authorMemberId);
 
     Comment comment = new Comment(taskId, authorMemberId, content);
     commentRepository.save(comment);
@@ -48,7 +48,7 @@ public class CommentServiceImpl implements CommentService {
 
   @Override
   public CommentDto delete(UUID commentId, UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.COMMENT, commentId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.COMMENT, commentId, workspaceMemberId);
 
     Comment comment = getComment(commentId, "delete");
     commentRepository.delete(comment);
@@ -59,7 +59,7 @@ public class CommentServiceImpl implements CommentService {
 
   @Override
   public CommentDto changeContent(UUID commentId, String newContent, UUID workspaceMemberId) {
-    workspaceAccessChecker.check(RootEntityType.COMMENT, commentId, workspaceMemberId);
+    workspaceAccessChecker.checkMembersPartOfWorkspace(RootEntityType.COMMENT, commentId, workspaceMemberId);
 
     Comment comment = getComment(commentId, "changeContent");
     String old = comment.getContent();

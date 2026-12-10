@@ -19,6 +19,7 @@ import java.util.UUID;
 @Service
 public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
   private final WorkspaceMemberRepository workspaceMemberRepository;
+
   private final WorkspaceRepository workspaceRepository;
   private final ProjectRepository projectRepository;
   private final CommentRepository commentRepository;
@@ -45,25 +46,25 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
   }
 
   /**
-   * Проверка прав доступа указанного(ых) WorkspaceMember(s) к Workspace по rootEntityId,
-   * проверка пользователя на статус (должен быть активен)
+   * Проверка прав доступа указанного(ых) WorkspaceMember(s) к Workspace по rootEntityId
    * @param rootEntityType тип переданной сущности (Board/Project/Workspace)
    * @param rootEntityId ID of RootEntity (UUID)
    * @param workspaceMemberIds IDs of WorkspaceMembers (UUID)
    */
 
   @Override
-  public void check(
+  public void checkMembersPartOfWorkspace(
           RootEntityType rootEntityType,
           UUID rootEntityId,
           UUID... workspaceMemberIds
   ) {
     try {
       UUID workspaceId = getWorkspaceId(rootEntityId, rootEntityType);
+//      requireWorkspaceActive(workspaceId);
 
       for (UUID id : workspaceMemberIds) {
         WorkspaceMember member = getMember(id);
-        requireMemberActive(member);
+//        requireMemberActive(member);
         requireMemberPartOfWorkspace(member, workspaceId);
       }
 
@@ -99,7 +100,6 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
               getWorkspaceIdByComment(rootEntityId);
     };
 
-    requireWorkspaceActive(workspaceId);
     return workspaceId;
   }
 
@@ -107,7 +107,7 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     Project project = projectRepository.findById(projectId)
             .orElseThrow(()
                     -> new NotFoundException("Project not found, id=" + projectId));
-    requireProjectActive(project);
+//    requireProjectActive(project);
 
     return project;
   }
@@ -116,7 +116,7 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     Board board = boardRepository.findById(boardId)
             .orElseThrow(()
                     -> new NotFoundException("Board not found, id=" + boardId));
-    requireBoardActive(board);
+//    requireBoardActive(board);
 
     return board;
   }
@@ -125,7 +125,7 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     Task task = taskRepository.findById(taskId)
             .orElseThrow(()
                     -> new NotFoundException("Task not found, id=" + taskId));
-    requireTaskActive(task);
+//    requireTaskActive(task);
 
     return task;
   }
@@ -170,37 +170,37 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     return getWorkspaceIdByTask(comment.getTaskId());
   }
 
-  private void requireWorkspaceActive(UUID workspaceId) {
-    Workspace workspace = workspaceRepository.findById(workspaceId)
-            .orElseThrow(() -> new NotFoundException("Workspace not found, id=" + workspaceId));
-
-    if (workspace.getArchiveState() != ArchiveState.ACTIVE)
-      throw new IllegalStateException("Workspace with id=" + workspaceId + " is archived");
-  }
-
-  private void requireTaskActive(Task task) {
-    if (task.getArchiveState() != ArchiveState.ACTIVE) {
-      throw new IllegalStateException("Task with id=" + task.getId() + " is archived");
-    }
-  }
-
-  private void requireBoardActive(Board board) {
-    if (board.getArchiveState() != ArchiveState.ACTIVE) {
-      throw new IllegalStateException("Board with id=" + board.getId() + " is archived");
-    }
-  }
-
-  private void requireProjectActive(Project project) {
-    if (project.getArchiveState() != ArchiveState.ACTIVE) {
-      throw new IllegalStateException("Project with id=" + project.getId() + " is archived");
-    }
-  }
-
-  private void requireMemberActive(WorkspaceMember member) {
-    if (member.getState() != WorkspaceMemberState.ACTIVE) {
-      throw new IllegalStateException("WorkspaceMember with id=" + member.getId() + " is archived");
-    }
-  }
+//  private void requireWorkspaceActive(UUID workspaceId) {
+//    Workspace workspace = workspaceRepository.findById(workspaceId)
+//            .orElseThrow(() -> new NotFoundException("Workspace not found, id=" + workspaceId));
+//
+//    if (workspace.getArchiveState() != ArchiveState.ACTIVE)
+//      throw new IllegalStateException("Workspace with id=" + workspaceId + " is archived");
+//  }
+//
+//  private void requireTaskActive(Task task) {
+//    if (task.getArchiveState() != ArchiveState.ACTIVE) {
+//      throw new IllegalStateException("Task with id=" + task.getId() + " is archived");
+//    }
+//  }
+//
+//  private void requireBoardActive(Board board) {
+//    if (board.getArchiveState() != ArchiveState.ACTIVE) {
+//      throw new IllegalStateException("Board with id=" + board.getId() + " is archived");
+//    }
+//  }
+//
+//  private void requireProjectActive(Project project) {
+//    if (project.getArchiveState() != ArchiveState.ACTIVE) {
+//      throw new IllegalStateException("Project with id=" + project.getId() + " is archived");
+//    }
+//  }
+//
+//  private void requireMemberActive(WorkspaceMember member) {
+//    if (member.getState() != WorkspaceMemberState.ACTIVE) {
+//      throw new IllegalStateException("WorkspaceMember with id=" + member.getId() + " is archived");
+//    }
+//  }
 
   private void requireMemberPartOfWorkspace(WorkspaceMember member, UUID workspaceId) {
     if (!member.getWorkspaceId().equals(workspaceId)) {
