@@ -144,7 +144,7 @@ public class Task extends AggregateRoot {
   public void unarchive(@NotNull UnarchiveReason reason) {
     log.info("Task unarchive operation starts, id={}, reason={}", id, reason);
     if (archiveState == ArchiveState.ACTIVE) {
-      throw new IllegalStateException("Task is already active, cannot unarchive");
+      throw new IllegalStateException("Task is already unarchived");
     }
 
     if (!canBeUnarchived(reason)) throw new IllegalStateException("Task cannot be unarchived");

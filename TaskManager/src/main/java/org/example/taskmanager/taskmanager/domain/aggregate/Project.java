@@ -74,8 +74,10 @@ public class Project extends AggregateRoot {
   // =============== архивация/разархивация ==============
 
   public void archive(@NotNull ArchiveReason reason) {
-    log.info("task archive starts, id={}, reason={}", id, reason);
-    requireActive("archive");
+    log.info("Project archive starts, id={}, reason={}", id, reason);
+    if (archiveState != ArchiveState.ACTIVE) {
+      throw new IllegalStateException("Project is already archived");
+    }
 
     if (reason == ArchiveReason.USER_ACTION) {
       archiveState = ArchiveState.USER_ARCHIVED;
@@ -85,11 +87,11 @@ public class Project extends AggregateRoot {
 
 //    registerEvent(new ProjectArchivedEvent(id));
     touch();
-    log.debug("project archived, id={}", id);
+    log.debug("Project archived, id={}", id);
   }
 
   public void unarchive(@NotNull UnarchiveReason reason) {
-    log.info("task unarchive starts, id={}, reason={}", id, reason);
+    log.info("Project unarchive starts, id={}, reason={}", id, reason);
     if (archiveState == ArchiveState.ACTIVE) {
       throw new IllegalStateException("Project is already active, cannot unarchive");
     }
@@ -100,7 +102,7 @@ public class Project extends AggregateRoot {
 
 //    registerEvent(new ProjectUnarchivedEvent(id));
     touch();
-    log.debug("project unarchived, id={}", id);
+    log.debug("Project unarchived, id={}", id);
   }
 
   public boolean canBeUnarchived(UnarchiveReason reason) {
@@ -124,7 +126,7 @@ public class Project extends AggregateRoot {
     this.name = newName;
 
     touch();
-    log.debug("project changeName completed, id={}, old={}, new={}", id, old, newName);
+    log.debug("Project changeName completed, id={}, old={}, new={}", id, old, newName);
   }
 
   public void changeDescription(String newDescription) {
@@ -135,7 +137,7 @@ public class Project extends AggregateRoot {
     this.description = newDescription;
 
     touch();
-    log.debug("project changeDescription completed, id={}, old={}, new={}", id, old, newDescription);
+    log.debug("Project changeDescription completed, id={}, old={}, new={}", id, old, newDescription);
   }
 
   // ============= helpers =================

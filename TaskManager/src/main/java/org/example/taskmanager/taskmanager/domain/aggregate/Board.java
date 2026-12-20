@@ -80,7 +80,10 @@ public class Board extends AggregateRoot {
   // ========= работа с архивацией/разархивацией =========
 
   public void archive(ArchiveReason reason) {
-    requireActive("archive");
+    log.info("Board archive operation starts, id={}, reason={}", id, reason);
+    if (archiveState != ArchiveState.ACTIVE) {
+      throw new IllegalStateException("Board is already archived");
+    }
 
     if (reason == ArchiveReason.USER_ACTION) {
       archiveState = ArchiveState.USER_ARCHIVED;
@@ -88,23 +91,22 @@ public class Board extends AggregateRoot {
       archiveState = ArchiveState.PARENT_ARCHIVED;
     }
 
-    log.debug("board archived, id={}", id);
+    log.debug("Board archived, id={}", id);
 //    registerEvent(new BoardArchivedEvent(id));
 
     touch();
   }
 
   public void unarchive(UnarchiveReason reason) {
+    log.info("Board unarchive operation starts, id={}, reason={}", id, reason);
     if (archiveState == ArchiveState.ACTIVE) {
-      log.error("cannot unarchive board, it is already active, boardId={}", id);
-      throw new IllegalStateException("Board is already active, cannot unarchive");
+      throw new IllegalStateException("Board is already unarchived");
     }
-    if (!canBeUnarchived(reason))
-      throw new IllegalStateException("Board cannot be unarchived");
+    if (!canBeUnarchived(reason)) throw new IllegalStateException("Board cannot be unarchived");
 
     archiveState = ArchiveState.ACTIVE;
 
-    log.debug("board unarchived, id={}", id);
+    log.debug("Board unarchived, id={}", id);
 //    registerEvent(new BoardUnarchivedEvent(id));
 
     touch();

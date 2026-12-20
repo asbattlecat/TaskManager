@@ -105,8 +105,10 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
   private Project getProject(UUID projectId) {
     Project project = projectRepository.findById(projectId)
-            .orElseThrow(()
-                    -> new NotFoundException("Project not found, id=" + projectId));
+            .orElseThrow(() -> {
+              log.error("Project not found, id={}", projectId);
+              return new NotFoundException("Project not found, id=" + projectId);
+            });
 //    requireProjectActive(project);
 
     return project;
@@ -114,8 +116,10 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
   private Board getBoard(UUID boardId) {
     Board board = boardRepository.findById(boardId)
-            .orElseThrow(()
-                    -> new NotFoundException("Board not found, id=" + boardId));
+            .orElseThrow(() -> {
+              log.error("Board not found, id={}", boardId);
+              return new NotFoundException("Board not found, id=" + boardId);
+            });
 //    requireBoardActive(board);
 
     return board;
@@ -123,8 +127,10 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
   private Task getTask(UUID taskId) {
     Task task = taskRepository.findById(taskId)
-            .orElseThrow(()
-                    -> new NotFoundException("Task not found, id=" + taskId));
+            .orElseThrow(() -> {
+              log.error("Task not found, id={}", taskId);
+              return new NotFoundException("Task not found, id=" + taskId);
+            });
 //    requireTaskActive(task);
 
     return task;
@@ -132,14 +138,18 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
 
   private Tag getTag(UUID tagId) {
     return tagRepository.findById(tagId)
-            .orElseThrow(()
-                    -> new NotFoundException("Tag not found, id=" + tagId));
+            .orElseThrow(() -> {
+              log.error("Tag not found, id={}", tagId);
+              return new NotFoundException("Tag not found, id=" + tagId);
+            });
   }
 
   private Comment getComment(UUID commentId) {
     return commentRepository.findById(commentId)
-            .orElseThrow(()
-                    -> new NotFoundException("Comment with id=" + commentId + " not found"));
+            .orElseThrow(() -> {
+              log.error("Comment not found, id={}", commentId);
+              return new NotFoundException("Comment not found, id=" + commentId);
+            });
   }
 
   private UUID getWorkspaceIdByProject(UUID projectId) {
@@ -168,6 +178,14 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
   private UUID getWorkspaceIdByComment(UUID commentId) {
     Comment comment = getComment(commentId);
     return getWorkspaceIdByTask(comment.getTaskId());
+  }
+
+  private WorkspaceMember getMember(UUID workspaceMemberId) {
+    return workspaceMemberRepository.findById(workspaceMemberId)
+            .orElseThrow(() -> {
+              log.error("WorkspaceMember not found, id={}", workspaceMemberId);
+              return new NotFoundException("Workspace member not found, id=" + workspaceMemberId);
+            });
   }
 
 //  private void requireWorkspaceActive(UUID workspaceId) {
@@ -206,12 +224,5 @@ public class WorkspaceAccessCheckerImpl implements WorkspaceAccessChecker {
     if (!member.getWorkspaceId().equals(workspaceId)) {
       throw new AccessDeniedException("Workspace member is not part of this workspace");
     }
-  }
-
-
-  private WorkspaceMember getMember(UUID workspaceMemberId) {
-    return workspaceMemberRepository.findById(workspaceMemberId)
-            .orElseThrow(() ->
-                    new NotFoundException("Workspace member not found, id=" + workspaceMemberId));
   }
 }

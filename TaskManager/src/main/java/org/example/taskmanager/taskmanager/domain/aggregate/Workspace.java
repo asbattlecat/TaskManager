@@ -77,7 +77,9 @@ public class Workspace extends AggregateRoot {
   // ============== архивация / разархивация ================
 
   public void archive(@NotNull ArchiveReason reason) {
-    requireActive("archive");
+    if (archiveState != ArchiveState.ACTIVE) {
+      throw new IllegalStateException("Workspace is already archived");
+    }
 
     if (reason == ArchiveReason.USER_ACTION) {
       archiveState = ArchiveState.USER_ARCHIVED;
@@ -86,7 +88,7 @@ public class Workspace extends AggregateRoot {
     }
 
 //    registerEvent(new WorkspaceArchivedEvent(id));
-    log.debug("workspace archived, id={}", id);
+    log.debug("Workspace archived, id={}", id);
   }
 
 
@@ -100,7 +102,7 @@ public class Workspace extends AggregateRoot {
     archiveState = ArchiveState.ACTIVE;
 
 //    registerEvent(new WorkspaceUnarchivedEvent(id));
-    log.debug("workspace unarchived, id={}", id);
+    log.debug("Workspace unarchived, id={}", id);
   }
 
   public boolean canBeUnarchived(UnarchiveReason reason) {
@@ -124,7 +126,7 @@ public class Workspace extends AggregateRoot {
     this.name = newName;
 
     touch();
-    log.debug("workspace changeName completed, id={}, old={}, new={}", id, old, newName);
+    log.debug("Workspace changeName completed, id={}, old={}, new={}", id, old, newName);
   }
 
   public void changeDescription(String newDescription) {
@@ -135,7 +137,7 @@ public class Workspace extends AggregateRoot {
     this.description = newDescription;
 
     touch();
-    log.debug("workspace changeDescription completed, id={}, old={}, new={}",
+    log.debug("Workspace changeDescription completed, id={}, old={}, new={}",
             id, old, newDescription);
   }
 
@@ -147,7 +149,7 @@ public class Workspace extends AggregateRoot {
     this.ownerId = newOwnerId;
 
     touch();
-    log.debug("workspace changeOwnerId completed, id={}, old={}, new={}", id, old, newOwnerId);
+    log.debug("Workspace changeOwnerId completed, id={}, old={}, new={}", id, old, newOwnerId);
   }
 
   // =========== helpers =============
