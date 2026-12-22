@@ -6,12 +6,12 @@ import java.util.UUID;
 
 public interface UserService {
   UserDto create(String name, String email, String password);
-  UserDto changeName(UUID userId, String newName);
-  UserDto changeEmail(UUID userId, String newEmail);
-  UserDto updatePassword(UUID userId, String oldPassword, String newPassword);
-  UserDto activate(UUID userId);
-  UserDto deactivate(UUID userId);
-  UserDto delete(UUID id);
-  UserDto getById(UUID id);
+  UserDto changeName(UUID userId, String newName, UUID changerUserId);
+  UserDto changeEmail(UUID userId, String newEmail, UUID changerUserId);
+  UserDto updatePassword(UUID userId, String oldPassword, String newPassword, UUID changerUserId);
+  UserDto activate(UUID userId, UUID changerUserId);
+  UserDto deactivate(UUID userId, UUID changerUserId);
+  UserDto delete(UUID userId, UUID changerUserId);
+  UserDto getById(UUID userId);
   UserDto getByEmail(String email);
 }

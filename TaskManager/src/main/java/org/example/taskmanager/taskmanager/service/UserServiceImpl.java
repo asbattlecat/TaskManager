@@ -5,12 +5,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
 import org.example.taskmanager.taskmanager.controller.dto.response.UserDto;
 import org.example.taskmanager.taskmanager.domain.entity.User;
+import org.example.taskmanager.taskmanager.domain.enums.PlatformRole;
 import org.example.taskmanager.taskmanager.domain.enums.WorkspaceRole;
 import org.example.taskmanager.taskmanager.infrastructure.event.DomainEventPublisher;
-import org.example.taskmanager.taskmanager.infrastructure.exception.AlreadyExistsException;
-import org.example.taskmanager.taskmanager.infrastructure.exception.EntityInUseException;
-import org.example.taskmanager.taskmanager.infrastructure.exception.InvalidCredentialsException;
-import org.example.taskmanager.taskmanager.infrastructure.exception.NotFoundException;
+import org.example.taskmanager.taskmanager.infrastructure.exception.*;
 import org.example.taskmanager.taskmanager.infrastructure.security.PasswordHasher;
 import org.example.taskmanager.taskmanager.mapper.UserMapper;
 import org.example.taskmanager.taskmanager.repository.UserRepository;
@@ -74,8 +72,11 @@ public class UserServiceImpl implements UserService {
   @Override
   public UserDto changeName(
           @NotNull UUID userId,
-          @NotBlank String newName
+          @NotBlank String newName,
+          @NotNull UUID changerUserId
   ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     User user = getUser(userId);
 
     user.changeName(newName);
@@ -89,8 +90,11 @@ public class UserServiceImpl implements UserService {
   @Override
   public UserDto changeEmail(
           @NotNull UUID userId,
-          @NotBlank String newEmail
+          @NotBlank String newEmail,
+          @NotNull UUID changerUserId
   ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     User user = getUser(userId);
 
     user.changeEmail(newEmail);
@@ -105,8 +109,11 @@ public class UserServiceImpl implements UserService {
   public UserDto updatePassword(
           @NotNull UUID userId,
           @NotBlank String oldPassword,
-          @NotBlank String newPassword
+          @NotBlank String newPassword,
+          @NotNull UUID changerUserId
   ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     User user = getUser(userId);
 
     if (!passwordHasher.matches(oldPassword, user.getHashedPassword())) {
@@ -124,7 +131,12 @@ public class UserServiceImpl implements UserService {
 
   @Transactional
   @Override
-  public UserDto activate(@NotNull UUID userId) {
+  public UserDto activate(
+          @NotNull UUID userId,
+          @NotNull UUID changerUserId
+  ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     User user = getUser(userId);
 
     user.activate();
@@ -139,7 +151,12 @@ public class UserServiceImpl implements UserService {
 
   @Transactional
   @Override
-  public UserDto deactivate(@NotNull UUID userId) {
+  public UserDto deactivate(
+          @NotNull UUID userId,
+          @NotNull UUID changerUserId
+  ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     User user = getUser(userId);
 
     user.deactivate();
@@ -153,7 +170,12 @@ public class UserServiceImpl implements UserService {
 
   @Transactional
   @Override
-  public UserDto delete(@NotNull UUID userId) {
+  public UserDto delete(
+          @NotNull UUID userId,
+          @NotNull UUID changerUserId
+  ) {
+    superadminOrTheSameUserRequire(userId, changerUserId);
+
     if (workspaceMemberRepository.existsByUserIdAndRole(userId, WorkspaceRole.ADMIN)) {
       throw new EntityInUseException("Cannot delete user with id " + userId
               + " because this user is admin in workspace");
@@ -167,7 +189,9 @@ public class UserServiceImpl implements UserService {
 
   @Transactional(readOnly = true)
   @Override
-  public UserDto getById(@NotNull UUID userId) {
+  public UserDto getById(
+          @NotNull UUID userId
+  ) {
     User user = getUser(userId);
 
     log.debug("UserService getById operation completed, userId={}", userId);
@@ -176,7 +200,9 @@ public class UserServiceImpl implements UserService {
 
   @Transactional(readOnly = true)
   @Override
-  public UserDto getByEmail(@NotBlank String email) {
+  public UserDto getByEmail(
+          @NotBlank String email
+  ) {
     User user = userRepository
             .findByEmail(email)
             .orElseThrow(() -> {
@@ -189,6 +215,16 @@ public class UserServiceImpl implements UserService {
   }
 
   // ================== helpers ======================
+
+  private void superadminOrTheSameUserRequire(UUID userId, UUID changerId) {
+    User changer = userRepository
+            .findById(changerId)
+            .orElseThrow(() -> new NotFoundException("User not found, id=" + changerId));
+
+    if (!userId.equals(changerId) && !changer.getRole().equals(PlatformRole.SUPERADMIN)) {
+      throw new AccessDeniedException("Access denied");
+    }
+  }
 
   private User getUser(UUID userId) {
     return userRepository

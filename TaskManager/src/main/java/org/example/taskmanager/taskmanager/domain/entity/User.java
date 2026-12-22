@@ -12,11 +12,17 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.example.taskmanager.taskmanager.domain.aggregate.AggregateRoot;
+import org.example.taskmanager.taskmanager.domain.enums.PlatformRole;
 import org.example.taskmanager.taskmanager.domain.event.UserActivatedEvent;
 import org.example.taskmanager.taskmanager.domain.event.UserDeactivatedEvent;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -26,7 +32,7 @@ import java.util.UUID;
 @Validated
 @Entity
 @Table(name = "user")
-public class User extends AggregateRoot {
+public class User extends AggregateRoot implements UserDetails {
   @Id
   private UUID id;
 
@@ -39,6 +45,8 @@ public class User extends AggregateRoot {
 
   @Column(nullable = false)
   private String hashedPassword;
+
+  private PlatformRole role;
 
   @Column
   private boolean active;
@@ -61,8 +69,24 @@ public class User extends AggregateRoot {
     this.hashedPassword = hashedPassword;
     this.name = name;
     this.active = active;
+    this.role = PlatformRole.USER;
 
     this.createdAt = Instant.now();
+  }
+
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities() {
+    return List.of(role);
+  }
+
+  @Override
+  public @Nullable String getPassword() {
+    return hashedPassword;
+  }
+
+  @Override
+  public String getUsername() {
+    return email;
   }
 
   @Override
